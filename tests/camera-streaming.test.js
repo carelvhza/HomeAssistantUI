@@ -8,6 +8,7 @@ const root = path.join(__dirname, "..");
 const cameraSource = fs.readFileSync(path.join(root, "js/components/ha-camera.js"), "utf8");
 const connectionSource = fs.readFileSync(path.join(root, "js/ha-connection.js"), "utf8");
 const appSource = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+const mainCss = fs.readFileSync(path.join(root, "css/main.css"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 function createCameraHarness(initialView = "main") {
@@ -256,6 +257,8 @@ test("index.html mounts exactly 6 camera elements with 2 WebRTC and 4 snapshot m
   assert.equal(tags.length, 6);
   assert.equal(indexHtml.includes("cameras-view-layout"), false);
   assert.equal(tags.filter((t) => t.includes('mode="snapshot"')).length, 4);
+  assert.equal(mainCss.includes(".dashboard-main.view-cameras-active"), true);
+  assert.equal(mainCss.includes(".view-cameras-active .dashboard-main"), false);
 });
 
 test("house view starts zero camera streams or snapshots on ha-connected", async () => {

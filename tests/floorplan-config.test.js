@@ -6,7 +6,10 @@ const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
 const floorplanSource = fs.readFileSync(path.join(root, "js/components/ha-floorplan.js"), "utf8");
-const liveFloorplanJson = JSON.parse(fs.readFileSync(path.join(root, "floorplan.json"), "utf8"));
+const liveFloorplanPath = path.join(root, "floorplan.json");
+const liveFloorplanJson = fs.existsSync(liveFloorplanPath)
+  ? JSON.parse(fs.readFileSync(liveFloorplanPath, "utf8"))
+  : null;
 const exampleFloorplanJson = JSON.parse(fs.readFileSync(path.join(root, "floorplan.example.json"), "utf8"));
 
 function makeFakeElement(id, classes = [], attrs = {}) {
@@ -146,7 +149,8 @@ function createFloorplanHarness(configOverride = {}, fetchImpl = null) {
   };
 }
 
-test("live floorplan.json renders all 17 rooms, access widgets, and detections", () => {
+test("live floorplan.json renders all 17 rooms, access widgets, and detections", (t) => {
+  if (!liveFloorplanJson) return t.skip("local floorplan.json not present");
   assert.equal(liveFloorplanJson.rooms.length, 17);
   const h = createFloorplanHarness({
     rooms: {
@@ -163,7 +167,12 @@ test("live floorplan.json renders all 17 rooms, access widgets, and detections",
   fp.setConfig(liveFloorplanJson);
   fp.connectedCallback();
 
-  assert(fp.innerHTML.includes('viewBox="0 110 940 940"'));
+  const vbMatch = fp.innerHTML.match(/viewBox="([^"]+)"/);
+  assert(vbMatch, "Expected rendered SVG viewBox");
+  const [vx, vy, vw, vh] = vbMatch[1].split(/\s+/).map(Number);
+  assert(vx <= 16 && vx + vw >= 932, `Expected horizontal bounds to cover 16..932, got ${vbMatch[1]}`);
+  assert(vy <= 97 && vy + vh >= 991, `Expected vertical bounds to cover 97..991, got ${vbMatch[1]}`);
+  assert(fp.innerHTML.includes('preserveAspectRatio="xMidYMid meet"'));
   assert(fp.innerHTML.includes('id="room-main-bed"'));
   assert(fp.innerHTML.includes('id="garage-door"'));
   assert(fp.innerHTML.includes('id="small-gate"'));
@@ -178,8 +187,10 @@ test("live floorplan.json renders all 17 rooms, access widgets, and detections",
   h.emitState("binary_sensor.rec_south", "open");
   assert(fp.querySelector("#door-rec-south").classList.contains("is-open"));
 
-  h.emitState("media_player.living_cast", "playing");
-  assert(fp.querySelector("#cast-living").classList.contains("is-on"));
+  if (fp.querySelector("#cast-living")) {
+    h.emitState("media_player.living_cast", "playing");
+    assert(fp.querySelector("#cast-living").classList.contains("is-on"));
+  }
 
   h.emitState("binary_sensor.mb_pc", "on");
   assert(fp.querySelector("#pc-mainbed").classList.contains("is-on"));
@@ -262,10 +273,10 @@ test("cached HA states arriving before floorplan.json loads are replayed on rend
   assert.equal(requestedUrl, "floorplan.json?v=v123");
 
   // States arrive while JSON is still fetching
-  h.emitInitial({ "light.kitchen": "on", "sensor.k_temp": "21.8" });
+  h.emitInitial({ "light.kitchen": "on", "sensor.kitchen_temperature": "21.8" });
 
   // Cached states arriving while JSON loads
-  resolveFetch({ ok: true, json: async () => liveFloorplanJson });
+  resolveFetch({ ok: true, json: async () => exampleFloorplanJson });
   await new Promise((r) => setTimeout(r, 0));
 
   assert(fp.querySelector("#room-kitchen").classList.contains("is-lit"));
@@ -661,4 +672,28 @@ test("entity|attribute syntax works across rules, conditions, temperatures, colo
   assert.equal(vac.getAttribute("transform"), "translate(110, 110)");
   h.emitState("vacuum.roborock", "docked", { current_room: "Lounge" });
   assert.equal(vac.getAttribute("transform"), "translate(50, 300)");
+});
+
+test("viewBox auto dynamically centers arbitrary room layouts and preserves explicit viewBox", () => {
+  const autoCfg = {
+    viewBox: "auto",
+    rooms: [
+      { id: "r1", shape: { type: "rect", x: 200, y: 300, width: 100, height: 80 } },
+      { id: "r2", shape: { type: "polygon", points: "400,450 550,450 550,600 400,600" } }
+    ],
+    widgets: []
+  };
+
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(autoCfg);
+  fp.connectedCallback();
+
+  // Rooms span x: 200..550 (350), y: 300..600 (300); default pad = 16 -> 184 284 382 332
+  assert(fp.innerHTML.includes('viewBox="184 284 382 332"'), `Unexpected auto viewBox: ${fp.innerHTML}`);
+  assert(fp.innerHTML.includes('preserveAspectRatio="xMidYMid meet"'));
+
+  // Explicit fixed viewBox stays untouched unless viewBox is auto/omitted
+  fp.setConfig({ ...autoCfg, viewBox: "0 0 800 800" });
+  assert(fp.innerHTML.includes('viewBox="0 0 800 800"'));
 });

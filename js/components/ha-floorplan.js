@@ -174,10 +174,13 @@ class HAFloorplan extends HTMLElement {
     this.activeTimers = new Map();
     this._onInitialStates = null;
     this._onStateChanged = null;
+    this._resizeObserver = null;
+    this._hasMeasuredBBox = false;
   }
 
   connectedCallback() {
     this.attachStateListeners();
+    this.attachResizeObserver();
 
     if (this.floorplanConfig) {
       this.applyConfig(this.floorplanConfig);
@@ -188,7 +191,25 @@ class HAFloorplan extends HTMLElement {
 
   disconnectedCallback() {
     this.detachStateListeners();
+    this.detachResizeObserver();
     this.clearTimers();
+  }
+
+  attachResizeObserver() {
+    if (this._resizeObserver || typeof ResizeObserver !== "function") return;
+    this._resizeObserver = new ResizeObserver(() => {
+      if (!this._hasMeasuredBBox && this.floorplanConfig) {
+        this.fitSvgViewBox(this.floorplanConfig);
+      }
+    });
+    this._resizeObserver.observe(this);
+  }
+
+  detachResizeObserver() {
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
   }
 
   /**
@@ -1061,10 +1082,123 @@ class HAFloorplan extends HTMLElement {
     return "";
   }
 
+  shouldAutoCenterViewBox(config) {
+    if (!config) return true;
+    if (config.autoCenter === true) return true;
+    const raw = typeof config.viewBox === "string" ? config.viewBox.trim().toLowerCase() : "";
+    return !raw || raw === "auto";
+  }
+
+  getViewBoxPadding(config) {
+    const pad = Number(config?.viewBoxPadding);
+    return Number.isFinite(pad) && pad >= 0 ? pad : 16;
+  }
+
+  computeAutoViewBox(config) {
+    if (!config) return "0 0 940 940";
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    const includePoint = (x, y) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    };
+
+    const includeBox = (x1, y1, x2, y2) => {
+      includePoint(x1, y1);
+      includePoint(x2, y2);
+    };
+
+    for (const room of config.rooms || []) {
+      const s = room.shape || {};
+      if (s.type === "polygon" && typeof s.points === "string") {
+        const coords = s.points.trim().split(/[\s,]+/).map(Number);
+        for (let i = 0; i + 1 < coords.length; i += 2) {
+          includePoint(coords[i], coords[i + 1]);
+        }
+      } else if (Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.width) && Number.isFinite(s.height)) {
+        includeBox(s.x, s.y, s.x + s.width, s.y + s.height);
+      }
+      if (room.tempLabel && Number.isFinite(room.tempLabel.x) && Number.isFinite(room.tempLabel.y)) {
+        includeBox(room.tempLabel.x - 16, room.tempLabel.y - 16, room.tempLabel.x + 56, room.tempLabel.y + 8);
+      }
+    }
+
+    for (const divider of config.dividers || []) {
+      if (divider.type === "line") {
+        includePoint(divider.x1, divider.y1);
+        includePoint(divider.x2, divider.y2);
+      }
+    }
+
+    for (const widget of config.widgets || []) {
+      if (!Number.isFinite(widget.x) || !Number.isFinite(widget.y)) continue;
+      const scale = Number.isFinite(widget.scale) ? widget.scale : 1;
+      const kind = this.resolveKind(widget.kind);
+      if (kind === "gate") {
+        includeBox(widget.x - 55 * scale, widget.y - 22 * scale, widget.x + 138 * scale, widget.y + 48 * scale);
+      } else if (kind === "garage-door") {
+        includeBox(widget.x, widget.y - 22 * scale, widget.x + 122 * scale, widget.y + 44 * scale);
+      } else if (kind === "pedestrian-gate") {
+        includeBox(widget.x - 8 * scale, widget.y - 10 * scale, widget.x + 58 * scale, widget.y + 66 * scale);
+      } else {
+        includeBox(widget.x - 24 * scale, widget.y - 24 * scale, widget.x + 48 * scale, widget.y + 48 * scale);
+      }
+      if (widget.labelPos && Number.isFinite(widget.labelPos.x) && Number.isFinite(widget.labelPos.y)) {
+        includeBox(widget.labelPos.x - 44, widget.labelPos.y - 16, widget.labelPos.x + 44, widget.labelPos.y + 8);
+      }
+    }
+
+    if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+      return "0 0 940 940";
+    }
+
+    const pad = this.getViewBoxPadding(config);
+    const vx = Math.floor(minX - pad);
+    const vy = Math.floor(minY - pad);
+    const vw = Math.max(1, Math.ceil((maxX - minX) + pad * 2));
+    const vh = Math.max(1, Math.ceil((maxY - minY) + pad * 2));
+    return `${vx} ${vy} ${vw} ${vh}`;
+  }
+
+  fitSvgViewBox(config = this.floorplanConfig) {
+    if (!config || !this.shouldAutoCenterViewBox(config)) return false;
+    const svg = this.querySelector?.("svg.floorplan-svg");
+    const contentGroup = this.querySelector?.(".floorplan-content");
+    if (!svg || !contentGroup || typeof contentGroup.getBBox !== "function") return false;
+
+    const rect = typeof svg.getBoundingClientRect === "function" ? svg.getBoundingClientRect() : null;
+    if (rect && (rect.width <= 0 || rect.height <= 0)) return false;
+
+    try {
+      const bbox = contentGroup.getBBox();
+      if (!bbox || bbox.width <= 0 || bbox.height <= 0) return false;
+      const pad = this.getViewBoxPadding(config);
+      const vx = Math.floor(bbox.x - pad);
+      const vy = Math.floor(bbox.y - pad);
+      const vw = Math.max(1, Math.ceil(bbox.width + pad * 2));
+      const vh = Math.max(1, Math.ceil(bbox.height + pad * 2));
+      svg.setAttribute("viewBox", `${vx} ${vy} ${vw} ${vh}`);
+      this._hasMeasuredBBox = true;
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
   render(config = this.floorplanConfig) {
     if (!config) return;
-    const viewBox = this.escapeAttr(config.viewBox || "0 110 940 940");
-    const preserveAspectRatio = this.escapeAttr(config.preserveAspectRatio || "xMaxYMid meet");
+    this._hasMeasuredBBox = false;
+    const autoCenter = this.shouldAutoCenterViewBox(config);
+    const rawViewBox = autoCenter ? this.computeAutoViewBox(config) : config.viewBox;
+    const viewBox = this.escapeAttr(rawViewBox);
+    const preserveAspectRatio = this.escapeAttr(config.preserveAspectRatio || "xMidYMid meet");
     const dividersHtml = (config.dividers || []).map((d) => this.renderDivider(d)).join("\n");
     const roomsHtml = (config.rooms || []).map((r) => this.renderRoom(r)).join("\n");
     const widgetsHtml = (config.widgets || []).map((w) => this.renderWidget(w)).join("\n");
@@ -1072,11 +1206,15 @@ class HAFloorplan extends HTMLElement {
     this.innerHTML = `
       <svg class="floorplan-svg" viewBox="${viewBox}" preserveAspectRatio="${preserveAspectRatio}">
         ${this.renderSvgDefs()}
-        ${roomsHtml}
-        ${dividersHtml}
-        ${widgetsHtml}
+        <g class="floorplan-content">
+          ${roomsHtml}
+          ${dividersHtml}
+          ${widgetsHtml}
+        </g>
       </svg>
     `;
+
+    this.fitSvgViewBox(config);
   }
 
   addBinding(entityId, binding) {
