@@ -13,11 +13,19 @@ function makeFakeElement(id, classes = [], attrs = {}) {
   const classSet = new Set(classes);
   const listeners = new Map();
   const children = new Map();
+  const styleObj = {
+    setProperty(prop, value) { styleObj[prop] = value; },
+    removeProperty(prop) { delete styleObj[prop]; }
+  };
+  const attrsMap = { ...attrs };
   return {
     id,
     dataset: { ...attrs },
+    style: styleObj,
     textContent: "",
     children,
+    setAttribute: (k, v) => { attrsMap[k] = String(v); },
+    getAttribute: (k) => attrsMap[k] ?? null,
     classList: {
       add: (...c) => c.forEach((n) => classSet.add(n)),
       remove: (...c) => c.forEach((n) => classSet.delete(n)),
@@ -95,6 +103,7 @@ function createFloorplanHarness(configOverride = {}, fetchImpl = null) {
     this._rooms = [];
     for (const r of cfg.rooms || []) {
       const roomEl = makeFakeElement(r.id, ["room"], { room: r.key || r.id });
+      roomEl.children.set(".room-shape", makeFakeElement("", ["room-shape"]));
       if (r.tempLabel) {
         const tempEl = makeFakeElement("", ["room-temp-text"]);
         tempEl.textContent = r.tempLabel.placeholder || "--.- °C";
@@ -104,7 +113,9 @@ function createFloorplanHarness(configOverride = {}, fetchImpl = null) {
       this._rooms.push(roomEl);
     }
     for (const w of cfg.widgets || []) {
-      this._nodesById.set(w.id, makeFakeElement(w.id, []));
+      this._nodesById.set(w.id, makeFakeElement(w.id, [], {
+        transform: `translate(${w.x}, ${w.y})${w.scale != null ? ` scale(${w.scale})` : ""}`
+      }));
     }
   };
 
@@ -175,6 +186,11 @@ test("live floorplan.json renders all 17 rooms, access widgets, and detections",
 
   h.emitState("binary_sensor.south_gate", "on");
   assert(fp.querySelector("#south-gate").classList.contains("is-open"));
+
+  // Small gate now uses pedestrian-gate markup with swinging leaf; doors include animated inner panels
+  assert(fp.innerHTML.includes("pedestrian-gate-leaf"));
+  assert(fp.innerHTML.includes("door-leaf"));
+  assert(fp.innerHTML.includes("sliding-door-panel"));
 
   // Room click toggles light service
   fp.querySelector("#room-main-bed").click();
@@ -277,4 +293,266 @@ test("multi-rule and multi-class bindings work on both widgets and rooms", () =>
   h.emitState("binary_sensor.kitchen_smoke", "off");
   assert(!kitchen.classList.contains("has-alert"));
   assert(!kitchen.classList.contains("is-smoke"));
+});
+
+test("all requested icon kinds and JSON color rules render and update properly", () => {
+  const kinds = [
+    "pc", "desktop", "laptop", "phone", "tablet", "router", "modem",
+    "server", "nas", "printer", "camera", "smart-plug", "plug",
+    "pi-hole", "pihole", "adguard", "adguard-home", "wireguard", "vpn",
+    "home-assistant", "ha", "proxmox", "pve", "docker", "iot-hub", "zigbee",
+    "deco", "mesh", "access-point", "ap", "wifi", "network-switch", "switch", "gateway", "firewall",
+    "door", "sliding-door", "double-door", "window", "blinds", "shutter", "lock", "smart-lock",
+    "gate", "garage", "garage-door", "pedestrian-gate",
+    "chromecast", "cast", "tv", "radio", "speaker", "projector", "amplifier", "avr", "soundbar",
+    "plex", "kodi", "jellyfin", "emby", "spotify",
+    "air-conditioner", "refrigerator", "refrigator", "microwave", "oven",
+    "air-fryer", "plate", "fan", "air-cooler",
+    "washing-machine", "washer", "dishwasher", "dryer", "water-heater", "geyser",
+    "heater", "vacuum", "coffee-maker", "kettle", "pool-pump", "pump", "inverter"
+  ];
+  const cfg = {
+    viewBox: "0 0 800 600",
+    rooms: [],
+    widgets: kinds.map((kind, i) => ({
+      id: `w-${i}-${kind}`,
+      kind,
+      x: (i % 6) * 80,
+      y: Math.floor(i / 6) * 80,
+      entity: `sensor.ent_${i}`
+    }))
+  };
+
+  cfg.widgets.push({
+    id: "custom-ac",
+    kind: "air-conditioner",
+    x: 10,
+    y: 500,
+    entity: "climate.test_ac",
+    rules: [
+      { when: ["cool"], color: "blue" },
+      { when: ["heat"], color: "orange-pulse" },
+      { when: ["turbo"], color: "#14b8a6" }
+    ]
+  });
+
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(cfg);
+  fp.connectedCallback();
+
+  for (let i = 0; i < kinds.length; i++) {
+    assert(fp.innerHTML.includes(`id="w-${i}-${kinds[i]}"`), `Missing widget for kind ${kinds[i]}`);
+  }
+
+  const tvIdx = kinds.indexOf("tv");
+  h.emitState(`sensor.ent_${tvIdx}`, "idle");
+  assert(fp.querySelector(`#w-${tvIdx}-tv`).classList.contains("is-on"));
+
+  const speakerIdx = kinds.indexOf("speaker");
+  h.emitState(`sensor.ent_${speakerIdx}`, "playing");
+  assert(fp.querySelector(`#w-${speakerIdx}-speaker`).classList.contains("is-on"));
+
+  const fryerIdx = kinds.indexOf("air-fryer");
+  h.emitState(`sensor.ent_${fryerIdx}`, "on");
+  assert(fp.querySelector(`#w-${fryerIdx}-air-fryer`).classList.contains("is-on"));
+
+  const pedIdx = kinds.indexOf("pedestrian-gate");
+  h.emitState(`sensor.ent_${pedIdx}`, "open");
+  assert(fp.querySelector(`#w-${pedIdx}-pedestrian-gate`).classList.contains("is-open"));
+
+  const lockIdx = kinds.indexOf("lock");
+  h.emitState(`sensor.ent_${lockIdx}`, "unlocked");
+  assert(fp.querySelector(`#w-${lockIdx}-lock`).classList.contains("is-open"));
+
+  const washerIdx = kinds.indexOf("washing-machine");
+  h.emitState(`sensor.ent_${washerIdx}`, "washing");
+  assert(fp.querySelector(`#w-${washerIdx}-washing-machine`).classList.contains("is-on"));
+
+  const projIdx = kinds.indexOf("projector");
+  h.emitState(`sensor.ent_${projIdx}`, "idle");
+  assert(fp.querySelector(`#w-${projIdx}-projector`).classList.contains("is-on"));
+
+  assert(fp.innerHTML.includes("double-door-leaf-left"));
+  assert(fp.innerHTML.includes("double-door-leaf-right"));
+
+  const ac = fp.querySelector("#custom-ac");
+  h.emitState("climate.test_ac", "cool");
+  assert(ac.classList.contains("color-blue"));
+  assert(!ac.classList.contains("color-orange-pulse"));
+
+  h.emitState("climate.test_ac", "heat");
+  assert(!ac.classList.contains("color-blue"));
+  assert(ac.classList.contains("color-orange-pulse"));
+
+  h.emitState("climate.test_ac", "turbo");
+  assert.equal(ac.style.color, "#14b8a6");
+  h.emitState("climate.test_ac", "off");
+  assert.equal(ac.style.color, undefined);
+});
+
+test("numeric colorRange rules interpolate, clamp, and ignore non-numeric states", () => {
+  const cfg = {
+    viewBox: "0 0 600 400",
+    rooms: [
+      {
+        id: "room-temp-range",
+        key: "tempRange",
+        shape: { type: "rect", x: 10, y: 10, width: 100, height: 100 },
+        rules: [
+          { entity: "sensor.room_temp", min: 20, max: 30, minColor: "#0000ff", maxColor: "#ff0000" }
+        ]
+      }
+    ],
+    widgets: [
+      {
+        id: "hub-cpu",
+        kind: "iot-hub",
+        x: 200,
+        y: 100,
+        entity: "sensor.hub_load",
+        rules: [
+          { min: 0, max: 100, minColor: "green", maxColor: "red" }
+        ]
+      },
+      {
+        id: "css-var-range",
+        kind: "pi-hole",
+        x: 300,
+        y: 100,
+        entity: "sensor.pihole_ads_pct",
+        rules: [
+          { min: 0, max: 50, minColor: "var(--low)", maxColor: "var(--high)" }
+        ]
+      }
+    ]
+  };
+
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(cfg);
+  fp.connectedCallback();
+
+  const hub = fp.querySelector("#hub-cpu");
+  h.emitState("sensor.hub_load", "unavailable");
+  assert.equal(hub.style.color, undefined);
+  h.emitState("sensor.hub_load", "not-a-number");
+  assert.equal(hub.style.color, undefined);
+  h.emitState("sensor.hub_load", "");
+  assert.equal(hub.style.color, undefined);
+
+  h.emitState("sensor.hub_load", "50");
+  assert.equal(hub.style.color, "rgb(137, 133, 81)");
+  assert.equal(hub.style.opacity, "1");
+
+  h.emitState("sensor.hub_load", "-10");
+  assert.equal(hub.style.color, "rgb(34, 197, 94)");
+  h.emitState("sensor.hub_load", "150");
+  assert.equal(hub.style.color, "rgb(239, 68, 68)");
+
+  h.emitState("sensor.hub_load", "unknown");
+  assert.equal(hub.style.color, undefined);
+  assert.equal(hub.style.opacity, undefined);
+
+  const roomShape = fp.querySelector("#room-temp-range").querySelector(".room-shape");
+  h.emitState("sensor.room_temp", "25");
+  assert.equal(roomShape.style.stroke, "rgb(128, 0, 128)");
+  h.emitState("sensor.room_temp", "unavailable");
+  assert.equal(roomShape.style.stroke, undefined);
+
+  const pihole = fp.querySelector("#css-var-range");
+  h.emitState("sensor.pihole_ads_pct", "25");
+  assert.equal(pihole.style.color, "color-mix(in srgb, var(--low) 50%, var(--high) 50%)");
+});
+
+test("single widget moves dynamically across room positions based on another entity and positionWhen", () => {
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(exampleFloorplanJson);
+  fp.connectedCallback();
+
+  const vac = fp.querySelector("#vacuum-roborock");
+  assert(fp.innerHTML.includes("widget-movable"));
+
+  // Room reports Kitchen while vacuum is docked: stays at dock (275, 310) and turns blue
+  h.emitState("sensor.roborock_current_room", "Kitchen");
+  h.emitState("vacuum.roborock", "docked");
+  assert.equal(vac.getAttribute("transform"), "translate(275, 310)");
+  assert(vac.classList.contains("color-blue"));
+  assert(!vac.classList.contains("color-green"));
+
+  // Vacuum starts cleaning while room is Kitchen -> moves to Kitchen (450, 140) and turns green
+  h.emitState("vacuum.roborock", "cleaning");
+  assert.equal(vac.getAttribute("transform"), "translate(450, 140)");
+  assert(vac.classList.contains("color-green"));
+  assert(!vac.classList.contains("color-blue"));
+
+  // Room changes case-insensitively while cleaning -> moves to Living Room (140, 140)
+  h.emitState("sensor.roborock_current_room", "living room");
+  assert.equal(vac.getAttribute("transform"), "translate(140, 140)");
+
+  // Unknown room falls back to dock cleanly
+  h.emitState("sensor.roborock_current_room", "unavailable");
+  assert.equal(vac.getAttribute("transform"), "translate(275, 310)");
+
+  // Vacuum docks again while room still says Kitchen -> returns to dock and turns blue
+  h.emitState("sensor.roborock_current_room", "Kitchen");
+  h.emitState("vacuum.roborock", "docked");
+  assert.equal(vac.getAttribute("transform"), "translate(275, 310)");
+  assert(vac.classList.contains("color-blue"));
+});
+
+test("cross-entity conditions and notWhen re-evaluate when either entity updates", () => {
+  const cfg = {
+    viewBox: "0 0 400 400",
+    rooms: [],
+    widgets: [
+      {
+        id: "alarm-door",
+        kind: "door",
+        x: 50,
+        y: 50,
+        entity: "binary_sensor.front_door",
+        rules: [
+          {
+            when: ["open", "on"],
+            conditions: [
+              { entity: "alarm_control_panel.home", when: ["armed_away"] }
+            ],
+            color: "red-pulse"
+          },
+          {
+            when: ["open", "on"],
+            conditions: [
+              { entity: "alarm_control_panel.home", notWhen: ["armed_away"] }
+            ],
+            color: "orange-pulse"
+          }
+        ]
+      }
+    ]
+  };
+
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(cfg);
+  fp.connectedCallback();
+
+  const door = fp.querySelector("#alarm-door");
+
+  // Door opens while alarm is disarmed -> orange-pulse
+  h.emitState("alarm_control_panel.home", "disarmed");
+  h.emitState("binary_sensor.front_door", "open");
+  assert(door.classList.contains("color-orange-pulse"));
+  assert(!door.classList.contains("color-red-pulse"));
+
+  // Alarm changes to armed_away while door is already open -> switches to red-pulse
+  h.emitState("alarm_control_panel.home", "armed_away");
+  assert(door.classList.contains("color-red-pulse"));
+  assert(!door.classList.contains("color-orange-pulse"));
+
+  // Door closes -> both clear
+  h.emitState("binary_sensor.front_door", "closed");
+  assert(!door.classList.contains("color-red-pulse"));
+  assert(!door.classList.contains("color-orange-pulse"));
 });

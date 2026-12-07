@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "viewBox": "0 0 600 420",
+  "viewBox": "0 0 640 440",
   "preserveAspectRatio": "xMidYMid meet",
   "dividers": [
     {
@@ -34,8 +34,8 @@
       "key": "kitchen",
       "name": "Kitchen",
       "title": "Kitchen",
-      "shape": { "type": "rect", "x": 320, "y": 30, "width": 240, "height": 220, "rx": 5 },
-      "tempLabel": { "x": 405, "y": 85, "placeholder": "--.- °C" },
+      "shape": { "type": "rect", "x": 320, "y": 30, "width": 270, "height": 220, "rx": 5 },
+      "tempLabel": { "x": 420, "y": 85, "placeholder": "--.- °C" },
       "sensors": {
         "light": { "entity": "light.kitchen", "when": ["on"] },
         "temperature": { "entity": "sensor.kitchen_temperature", "unit": "°C", "decimals": 1 }
@@ -51,7 +51,7 @@
       "key": "hallway",
       "name": "Hallway",
       "title": "Hallway",
-      "shape": { "type": "polygon", "points": "240,30 320,30 320,250 560,250 560,360 240,360" },
+      "shape": { "type": "polygon", "points": "240,30 320,30 320,250 590,250 590,360 240,360" },
       "tempLabel": { "x": 252, "y": 310, "placeholder": "--.- °C" },
       "sensors": {
         "light": { "entity": "light.hallway", "when": ["on"] },
@@ -63,7 +63,7 @@
   "widgets": [
     {
       "id": "cast-living",
-      "kind": "cast",
+      "kind": "chromecast",
       "x": 115,
       "y": 190,
       "title": "Living Room TV Cast",
@@ -75,31 +75,132 @@
       ]
     },
     {
+      "id": "tv-living",
+      "kind": "tv",
+      "x": 65,
+      "y": 190,
+      "title": "Living Room TV",
+      "entity": "media_player.living_room_oled"
+    },
+    {
+      "id": "ac-living",
+      "kind": "air-conditioner",
+      "x": 180,
+      "y": 120,
+      "title": "Living Room AC",
+      "entity": "climate.living_room_ac",
+      "rules": [
+        { "when": ["cool"], "color": "blue" },
+        { "when": ["heat"], "color": "orange-pulse" },
+        { "when": ["fan_only", "dry", "auto"], "color": "green" }
+      ]
+    },
+    {
+      "id": "fridge-kitchen",
+      "kind": "refrigerator",
+      "x": 360,
+      "y": 190,
+      "title": "Kitchen Fridge",
+      "entity": "binary_sensor.kitchen_fridge_running"
+    },
+    {
+      "id": "microwave-kitchen",
+      "kind": "microwave",
+      "x": 430,
+      "y": 190,
+      "title": "Kitchen Microwave",
+      "entity": "binary_sensor.microwave_active"
+    },
+    {
       "id": "door-front",
-      "kind": "door",
-      "x": 265,
-      "y": 50,
-      "title": "Front Door",
-      "entity": "binary_sensor.front_door",
-      "rule": { "class": "is-open", "when": ["on", "open"] }
+      "kind": "double-door",
+      "x": 270,
+      "y": 55,
+      "title": "Front Double Door",
+      "entity": "binary_sensor.front_door"
     },
     {
       "id": "door-patio",
       "kind": "sliding-door",
-      "x": 520,
+      "x": 550,
       "y": 140,
       "title": "Patio Sliding Door",
-      "entity": "binary_sensor.patio_door",
-      "rule": { "class": "is-open", "when": ["on", "open"] }
+      "entity": "binary_sensor.patio_door"
+    },
+    {
+      "id": "router-hall",
+      "kind": "router",
+      "x": 420,
+      "y": 300,
+      "title": "Hallway Router",
+      "entity": "binary_sensor.main_router"
+    },
+    {
+      "id": "pihole-hall",
+      "kind": "pi-hole",
+      "x": 360,
+      "y": 300,
+      "title": "Pi-hole DNS",
+      "entity": "switch.pi_hole"
+    },
+    {
+      "id": "hub-hall",
+      "kind": "iot-hub",
+      "x": 300,
+      "y": 300,
+      "title": "Zigbee / IoT Hub",
+      "entity": "sensor.iot_hub_cpu_temp",
+      "rules": [
+        { "min": 35, "max": 75, "minColor": "green", "maxColor": "red" }
+      ]
+    },
+    {
+      "id": "plex-living",
+      "kind": "plex",
+      "x": 180,
+      "y": 190,
+      "title": "Plex Media Server",
+      "entity": "media_player.plex"
     },
     {
       "id": "pc-study",
       "kind": "desktop",
-      "x": 450,
-      "y": 290,
+      "x": 500,
+      "y": 300,
       "title": "Hallway Desk PC",
-      "entity": "binary_sensor.study_pc",
-      "rule": { "class": "is-on", "when": ["on"] }
+      "entity": "binary_sensor.study_pc"
+    },
+    {
+      "id": "pedestrian-entry",
+      "kind": "pedestrian-gate",
+      "x": 250,
+      "y": 375,
+      "scale": 0.8,
+      "title": "Side Pedestrian Gate",
+      "label": "SIDE GATE",
+      "labelPos": { "x": 300, "y": 370, "className": "access-label small-gate-label" },
+      "entity": "binary_sensor.side_gate"
+    },
+    {
+      "id": "vacuum-roborock",
+      "kind": "vacuum",
+      "x": 275,
+      "y": 310,
+      "title": "Roborock Vacuum",
+      "entity": "vacuum.roborock",
+      "positionEntity": "sensor.roborock_current_room",
+      "positionWhen": ["cleaning", "returning", "paused"],
+      "positions": {
+        "Living Room": { "x": 140, "y": 140 },
+        "Kitchen": { "x": 450, "y": 140 },
+        "Hallway": { "x": 280, "y": 310 }
+      },
+      "rules": [
+        { "when": ["cleaning", "returning"], "color": "green" },
+        { "when": ["docked"], "color": "blue" },
+        { "when": ["paused"], "color": "amber" },
+        { "when": ["error"], "color": "red-pulse" }
+      ]
     },
     {
       "id": "detection-person",

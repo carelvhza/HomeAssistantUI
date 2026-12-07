@@ -75,18 +75,56 @@ svg.floorplan-svg {
   pointer-events: none;
 }
 
-/* Door States (Recroom South sliding, Recroom North, Living North) */
-.door-item {
+/* Door States (Door, Sliding Door, Double Door) */
+.door-item,
+.device-door {
   color: #38bdf8;
   cursor: default;
   transition: all 0.3s ease;
 }
 
+.door-leaf,
+.sliding-door-panel,
+.double-door-leaf-left,
+.double-door-leaf-right {
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.door-open-gap {
+  transition: opacity 0.35s ease;
+}
+
 .door-item.is-open,
+.device-door.is-open,
 .detection-item.is-active {
   color: #ff5722 !important;
   filter: drop-shadow(0 0 10px rgba(255, 87, 34, 0.9));
   animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.door-item.is-open .door-open-gap,
+.device-door.is-open .door-open-gap {
+  opacity: 0.65;
+}
+
+.door-item.is-open .door-leaf,
+.device-door.is-open .door-leaf {
+  transform: scaleX(0.42) skewY(12deg);
+}
+
+.door-item.is-open .sliding-door-panel,
+.device-door.is-open .sliding-door-panel {
+  transform: translateY(-13px);
+}
+
+.door-item.is-open .double-door-leaf-left,
+.device-door.is-open .double-door-leaf-left {
+  transform: scaleX(0.4) skewY(10deg);
+}
+
+.door-item.is-open .double-door-leaf-right,
+.device-door.is-open .double-door-leaf-right {
+  transform: scaleX(0.4) skewY(-10deg);
 }
 
 .detection-item {
@@ -108,38 +146,61 @@ svg.floorplan-svg {
   50% { opacity: 0.7; filter: drop-shadow(0 0 14px rgba(255, 87, 34, 1)); }
 }
 
-/* Chromecast States (Recroom & Living Room) */
-.cast-item {
+/* Media Devices (Chromecast, TV, Radio, Speaker: Gray when OFF, Purple when active) */
+.cast-item,
+.device-media {
   cursor: default;
   transition: all 0.3s ease;
 }
 
-.cast-item.is-off {
+.cast-item.is-off,
+.device-media.is-off {
   color: #334155 !important;
   opacity: 0.45;
 }
 
-.cast-item.is-on {
+.cast-item.is-on,
+.device-media.is-on {
   color: #a855f7 !important;
   opacity: 1;
   filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.9));
 }
 
-/* Computer / PC States (4 PCs: Gray when OFF, Gold Accent when ON) */
-.pc-item {
+/* Tech / Network Devices (PC, Desktop, Laptop, Phone, Tablet, Router, Modem: Gray when OFF, Yellow when ON) */
+.pc-item,
+.device-tech {
   cursor: default;
   transition: all 0.3s ease;
 }
 
-.pc-item.is-off {
+.pc-item.is-off,
+.device-tech.is-off {
   color: #334155 !important;
   opacity: 0.45;
 }
 
-.pc-item.is-on {
+.pc-item.is-on,
+.device-tech.is-on {
   color: #fbbf24 !important;
   opacity: 1;
   filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+}
+
+/* Appliances / Climate (AC, Refrigerator, Microwave, Oven, Air Fryer, Plate, Fan, Air Cooler: Green when ON) */
+.device-appliance {
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.device-appliance.is-off {
+  color: #334155 !important;
+  opacity: 0.45;
+}
+
+.device-appliance.is-on {
+  color: #22c55e !important;
+  opacity: 1;
+  filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.85));
 }
 
 /* Garage Door (Sectional roll-up at bottom of Garage) */
@@ -199,6 +260,35 @@ svg.floorplan-svg {
   transform: translateX(-55px);
 }
 
+/* Pedestrian Gate (Swinging hinged gate leaf) */
+.pedestrian-gate {
+  color: #38bdf8;
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.pedestrian-gate-arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0.35;
+}
+
+.pedestrian-gate-leaf {
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pedestrian-gate.is-open {
+  color: #ff5722 !important;
+  filter: drop-shadow(0 0 12px rgba(255, 87, 34, 0.9));
+  animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.pedestrian-gate.is-open .pedestrian-gate-leaf {
+  transform: rotate(-68deg);
+}
+
 .access-label {
   font-family: var(--font-family);
   font-size: 11px;
@@ -210,4 +300,83 @@ svg.floorplan-svg {
 
 .access-label.small-gate-label {
   fill: #38bdf8;
+}
+
+/* Universal JSON-Configurable Color Classes (specificity (0,2,1) beats .device-*.is-off / .is-on) */
+.floorplan-svg g.color-gray {
+  color: #334155 !important;
+  opacity: 0.45 !important;
+  filter: none !important;
+  animation: none !important;
+}
+
+.floorplan-svg g.color-yellow {
+  color: #fbbf24 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+}
+
+.floorplan-svg g.color-orange {
+  color: #ff5722 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(255, 87, 34, 0.9));
+}
+
+.floorplan-svg g.color-orange-pulse {
+  color: #ff5722 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(255, 87, 34, 0.9));
+  animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.floorplan-svg g.color-purple {
+  color: #a855f7 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.9));
+}
+
+.floorplan-svg g.color-green {
+  color: #22c55e !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.85));
+}
+
+.floorplan-svg g.color-blue {
+  color: #38bdf8 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.8));
+}
+
+.floorplan-svg g.color-red {
+  color: #ef4444 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9));
+}
+
+.floorplan-svg g.color-red-pulse {
+  color: #ef4444 !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9));
+  animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.floorplan-svg g.color-amber {
+  color: #f59e0b !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.85));
+}
+
+.floorplan-svg g.color-white {
+  color: #f9fafb !important;
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 8px rgba(249, 250, 251, 0.7));
+}
+
+.is-hidden {
+  visibility: hidden !important;
+  pointer-events: none;
+}
+
+.widget-movable {
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s ease, opacity 0.3s ease, filter 0.3s ease;
 }
