@@ -721,9 +721,74 @@ class HACamera extends HTMLElement {
       }
     }
 
+    const isLandscapeFeed = () => {
+      const vw = modalVideoEl.videoWidth || 0;
+      const vh = modalVideoEl.videoHeight || 0;
+      if (vw > 0 && vh > 0) return vw > vh;
+      const iw = modalImgEl.naturalWidth || 0;
+      const ih = modalImgEl.naturalHeight || 0;
+      if (iw > 0 && ih > 0) return iw > ih;
+      return !this.hasAttribute("small");
+    };
+
+    const getFullscreenEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+
+    const unlockOrientation = () => {
+      try {
+        const res = window.screen?.orientation?.unlock?.();
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } catch (_err) {}
+    };
+
+    const lockLandscapeIfSupported = () => {
+      try {
+        const lockFn = window.screen?.orientation?.lock;
+        if (typeof lockFn === "function") {
+          Promise.resolve(lockFn.call(window.screen.orientation, "landscape")).catch(() => {});
+        }
+      } catch (_err) {}
+    };
+
+    const syncFullscreenOrientation = () => {
+      const fsEl = getFullscreenEl();
+      const inContainerFs = fsEl === videoContainer || fsEl === modal;
+      if (!inContainerFs) {
+        videoContainer.classList?.remove?.("is-rotated-landscape");
+        unlockOrientation();
+        return;
+      }
+
+      const landscapeFeed = isLandscapeFeed();
+      if (landscapeFeed) {
+        lockLandscapeIfSupported();
+      }
+      const isPortraitViewport = (window.innerHeight || 0) > (window.innerWidth || 0);
+      videoContainer.classList?.toggle?.("is-rotated-landscape", Boolean(landscapeFeed && isPortraitViewport));
+    };
+
+    modalVideoEl.addEventListener("loadedmetadata", syncFullscreenOrientation);
+    document.addEventListener("fullscreenchange", syncFullscreenOrientation);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenOrientation);
+    window.addEventListener("resize", syncFullscreenOrientation);
+
     const closeModal = () => {
+      document.removeEventListener("keydown", handleEscapeKey);
+      document.removeEventListener("fullscreenchange", syncFullscreenOrientation);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreenOrientation);
+      window.removeEventListener("resize", syncFullscreenOrientation);
+      modalVideoEl.removeEventListener("loadedmetadata", syncFullscreenOrientation);
       modalVideoEl.removeEventListener("loadeddata", handleVideoLoadedData);
       modalVideoEl.removeEventListener("error", handleVideoError);
+
+      videoContainer.classList?.remove?.("is-rotated-landscape");
+      if (getFullscreenEl()) {
+        try {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_err) {}
+      }
+      unlockOrientation();
+
       modalVideoEl.pause();
       modalVideoEl.srcObject = null;
 
@@ -745,18 +810,35 @@ class HACamera extends HTMLElement {
       if (e.target === modal) closeModal();
     });
 
-    fullscreenBtn.addEventListener("click", (e) => {
+    fullscreenBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
-      if (!document.fullscreenElement) {
-        videoContainer.requestFullscreen().catch(() => {});
+      if (!getFullscreenEl()) {
+        try {
+          if (typeof videoContainer.requestFullscreen === "function") {
+            await videoContainer.requestFullscreen();
+            syncFullscreenOrientation();
+          } else if (typeof videoContainer.webkitRequestFullscreen === "function") {
+            videoContainer.webkitRequestFullscreen();
+            syncFullscreenOrientation();
+          } else if (typeof modalVideoEl.webkitEnterFullscreen === "function") {
+            modalVideoEl.webkitEnterFullscreen();
+          }
+        } catch (_err) {
+          if (typeof modalVideoEl.webkitEnterFullscreen === "function") {
+            try { modalVideoEl.webkitEnterFullscreen(); } catch (_iosErr) {}
+          }
+        }
       } else {
-        document.exitFullscreen().catch(() => {});
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_err) {}
+        syncFullscreenOrientation();
       }
     });
 
     const handleEscapeKey = (e) => {
       if (e.key === "Escape") {
-        document.removeEventListener("keydown", handleEscapeKey);
         closeModal();
       }
     };

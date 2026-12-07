@@ -415,3 +415,138 @@ test("HAConnection handles pong and rejects pending requests on disconnect", asy
   await assert.rejects(pendingCall, /Disconnected/);
   await assert.rejects(window.ha.callWS({ type: "ping" }), /not open/);
 });
+
+test("camera modal fullscreen locks landscape for wide feeds, falls back to CSS rotation in portrait, and unlocks on exit", async () => {
+  const orientationCalls = [];
+  const docListeners = new Map();
+  const winListeners = new Map();
+  const bodyChildren = [];
+
+  function makeModalPart() {
+    const classes = new Set();
+    const partListeners = new Map();
+    return {
+      dataset: {},
+      style: {},
+      textContent: "",
+      srcObject: null,
+      videoWidth: 1920,
+      videoHeight: 1080,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      classList: {
+        add: (...c) => c.forEach((n) => classes.add(n)),
+        remove: (...c) => c.forEach((n) => classes.delete(n)),
+        toggle: (c, force) => (force ? classes.add(c) : classes.delete(c)),
+        contains: (c) => classes.has(c)
+      },
+      addEventListener: (t, fn) => partListeners.set(t, fn),
+      removeEventListener: (t, fn) => { if (partListeners.get(t) === fn) partListeners.delete(t); },
+      click: (ev = { stopPropagation() {} }) => partListeners.get("click")?.(ev),
+      play: async () => {},
+      pause: () => {},
+      requestFullscreen: async () => {
+        document.fullscreenElement = containerEl;
+      }
+    };
+  }
+
+  const videoEl = makeModalPart();
+  const imgEl = makeModalPart();
+  const statusEl = makeModalPart();
+  const statusTextEl = makeModalPart();
+  const closeBtn = makeModalPart();
+  const fsBtn = makeModalPart();
+  const containerEl = makeModalPart();
+
+  const modalParts = {
+    ".camera-modal-video": videoEl,
+    ".camera-modal-img": imgEl,
+    ".camera-modal-status": statusEl,
+    ".camera-modal-status-text": statusTextEl,
+    ".camera-modal-close": closeBtn,
+    ".camera-modal-fullscreen": fsBtn,
+    ".camera-modal-video-container": containerEl
+  };
+
+  class HTMLElement {
+    constructor() { this._attrs = {}; this.isConnected = false; }
+    setAttribute(k, v) { this._attrs[k] = String(v); }
+    getAttribute(k) { return this._attrs[k] ?? null; }
+    hasAttribute(k) { return Object.prototype.hasOwnProperty.call(this._attrs, k); }
+    closest() { return null; }
+    querySelector() { return makeModalPart(); }
+  }
+
+  const document = {
+    fullscreenElement: null,
+    exitFullscreen: async () => { document.fullscreenElement = null; },
+    body: { appendChild: (n) => bodyChildren.push(n) },
+    createElement: () => {
+      const mListeners = new Map();
+      return {
+        className: "",
+        innerHTML: "",
+        addEventListener: (t, fn) => mListeners.set(t, fn),
+        querySelector: (sel) => modalParts[sel] || makeModalPart(),
+        remove: () => { bodyChildren.length = 0; }
+      };
+    },
+    addEventListener: (t, fn) => {
+      if (!docListeners.has(t)) docListeners.set(t, new Set());
+      docListeners.get(t).add(fn);
+    },
+    removeEventListener: (t, fn) => docListeners.get(t)?.delete(fn)
+  };
+
+  let HACamera;
+  const window = {
+    innerWidth: 390,
+    innerHeight: 844,
+    CONFIG: { useMock: true, cameras: [{ name: "Driveway", entity: "camera.driveway", mockImage: "a.svg" }] },
+    screen: {
+      orientation: {
+        lock: async (mode) => orientationCalls.push(`lock:${mode}`),
+        unlock: () => orientationCalls.push("unlock")
+      }
+    },
+    addEventListener: (t, fn) => {
+      if (!winListeners.has(t)) winListeners.set(t, new Set());
+      winListeners.get(t).add(fn);
+    },
+    removeEventListener: (t, fn) => winListeners.get(t)?.delete(fn)
+  };
+
+  vm.runInNewContext(cameraSource, {
+    HTMLElement,
+    window,
+    document,
+    customElements: { define: (_n, cls) => { HACamera = cls; } },
+    navigator: {},
+    console
+  });
+
+  const cam = new HACamera();
+  cam.cameraName = "Driveway";
+  cam.mockImage = "a.svg";
+  cam.openModal();
+
+  await fsBtn.click({ stopPropagation() {} });
+  assert(orientationCalls.includes("lock:landscape"), "Expected landscape orientation lock");
+  assert(containerEl.classList.contains("is-rotated-landscape"), "Expected CSS rotation fallback when portrait viewport persists");
+
+  // Exiting fullscreen unlocks orientation and clears fallback class
+  await fsBtn.click({ stopPropagation() {} });
+  assert(orientationCalls.includes("unlock"), "Expected orientation unlock on exit");
+  assert(!containerEl.classList.contains("is-rotated-landscape"));
+
+  // Vertical / portrait camera stays unrotated
+  videoEl.videoWidth = 1080;
+  videoEl.videoHeight = 1920;
+  orientationCalls.length = 0;
+  await fsBtn.click({ stopPropagation() {} });
+  assert(!orientationCalls.includes("lock:landscape"), "Portrait feed should not lock landscape");
+  assert(!containerEl.classList.contains("is-rotated-landscape"));
+
+  closeBtn.click();
+});
