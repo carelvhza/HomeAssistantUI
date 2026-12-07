@@ -53,6 +53,11 @@ const FLOORPLAN_KIND_ALIASES = {
   cast: "chromecast",
   avr: "amplifier",
   receiver: "amplifier",
+  dstv: "dstv-stream",
+  f1: "f1tv",
+  "f1-tv": "f1tv",
+  "fia-wec": "wec",
+  "wec-tv": "wec",
   garage: "garage-door",
   refrigator: "refrigerator",
   fridge: "refrigerator",
@@ -120,6 +125,11 @@ const FLOORPLAN_WIDGET_KINDS = {
   jellyfin: { icon: "icon-jellyfin", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
   emby: { icon: "icon-emby", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
   spotify: { icon: "icon-spotify", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
+  youtube: { icon: "icon-youtube", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
+  netflix: { icon: "icon-netflix", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
+  "dstv-stream": { icon: "icon-dstv-stream", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
+  f1tv: { icon: "icon-f1tv", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
+  wec: { icon: "icon-wec", classes: ["device-media", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["playing", "paused", "on", "idle"] } },
 
   // Appliances & Climate (Green when active)
   "air-conditioner": { icon: "icon-air-conditioner", classes: ["device-appliance", "is-off"], defaultRule: { type: "toggleClass", class: "is-on", when: ["on", "cool", "heat", "heat_cool", "auto", "dry", "fan_only", "running"] } },
@@ -664,6 +674,33 @@ class HAFloorplan extends HTMLElement {
         <g id="icon-spotify" transform="translate(-8 -8) scale(1.5)">
           <circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="2.3"/>
           <path d="M8.8 11.5c4-1.3 8.8-1.1 12.6.8M9.8 15.4c3.2-1 7.2-.9 10.3.6M10.8 19.2c2.5-.8 5.5-.6 7.9.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        </g>
+
+        <g id="icon-youtube" transform="translate(-8 -8) scale(1.5)">
+          <rect x="2.5" y="5.5" width="25" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="2.3"/>
+          <polygon points="12.5,10.5 20.5,15 12.5,19.5" fill="currentColor"/>
+        </g>
+
+        <g id="icon-netflix" transform="translate(-8 -8) scale(1.5)">
+          <rect x="3" y="3" width="24" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M9.5 21.5V8.5l11 13V8.5" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <g id="icon-dstv-stream" transform="translate(-8 -8) scale(1.5)">
+          <rect x="3" y="3" width="24" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M9.5 8.5h4.5a6.5 6.5 0 0 1 0 13H9.5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M21 12a4.5 4.5 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </g>
+
+        <g id="icon-f1tv" transform="translate(-8 -8) scale(1.5)">
+          <path d="M3 20l4.5-9.5H19M7.5 16h8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22.5 10.5l-2 9.5M19.5 12l3-1.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <g id="icon-wec" transform="translate(-8 -8) scale(1.5)">
+          <ellipse cx="15" cy="15" rx="12" ry="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <path d="M7.5 11.5l2.5 7 3-5 3 5 2.5-7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20.5 12h3.5m-3.5 3h3m-3.5 3h3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </g>
 
         <!-- Appliance & Climate Icons -->

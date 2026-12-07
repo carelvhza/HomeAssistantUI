@@ -192,6 +192,19 @@ test("live floorplan.json renders all 17 rooms, access widgets, and detections",
   assert(fp.innerHTML.includes("door-leaf"));
   assert(fp.innerHTML.includes("sliding-door-panel"));
 
+  // tv-recroom app overlays respond to media_player.recroom_mibox_android|app_id
+  h.emitState("media_player.recroom_mibox_android", "on", { app_id: "com.formulaone.production" });
+  assert(fp.querySelector("#tv-recroom").classList.contains("is-on"));
+  assert(fp.querySelector("#tv-recroom-f1tv").classList.contains("is-visible"));
+  assert(!fp.querySelector("#tv-recroom-plex").classList.contains("is-visible"));
+
+  h.emitState("media_player.recroom_mibox_android", "playing", { app_id: "com.dstvmobile.android" });
+  assert(fp.querySelector("#tv-recroom-dstv-stream").classList.contains("is-visible"));
+  assert(!fp.querySelector("#tv-recroom-f1tv").classList.contains("is-visible"));
+
+  h.emitState("media_player.recroom_mibox_android", "off", {});
+  assert(!fp.querySelector("#tv-recroom-dstv-stream").classList.contains("is-visible"));
+
   // Room click toggles light service
   fp.querySelector("#room-main-bed").click();
   assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[0])), {
@@ -306,6 +319,7 @@ test("all requested icon kinds and JSON color rules render and update properly",
     "gate", "garage", "garage-door", "pedestrian-gate",
     "chromecast", "cast", "tv", "radio", "speaker", "projector", "amplifier", "avr", "soundbar",
     "plex", "kodi", "jellyfin", "emby", "spotify",
+    "youtube", "netflix", "dstv-stream", "dstv", "f1tv", "f1", "wec", "fia-wec",
     "air-conditioner", "refrigerator", "refrigator", "microwave", "oven",
     "air-fryer", "plate", "fan", "air-cooler",
     "washing-machine", "washer", "dishwasher", "dryer", "water-heater", "geyser",
