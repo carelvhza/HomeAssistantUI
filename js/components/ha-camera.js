@@ -32,6 +32,8 @@ class HACamera extends HTMLElement {
     this.iceDisconnectTimer = null;
     this.snapshotTimer = null;
     this.snapshotFailures = 0;
+    this.snapshotAbortController = null;
+    this.snapshotObjectUrl = null;
     this.cameraIndex = 0;
     this.streamMode = "webrtc";
     this._settleQueueWait = null;
@@ -101,6 +103,10 @@ class HACamera extends HTMLElement {
     window.removeEventListener("ha-disconnected", this._onDisconnection);
     window.removeEventListener("view-changed", this._onViewChanged);
     this.stopStream();
+    if (this.snapshotObjectUrl) {
+      URL.revokeObjectURL(this.snapshotObjectUrl);
+      this.snapshotObjectUrl = null;
+    }
   }
 
   /**
@@ -115,7 +121,7 @@ class HACamera extends HTMLElement {
     if (viewMain.classList.contains("view-main-active")) activeView = "main";
     else if (viewMain.classList.contains("view-house-active")) activeView = "house";
     else if (viewMain.classList.contains("view-cameras-active")) activeView = "cameras";
-    if (!activeView) return false;
+    else activeView = "main";
 
     // House view hides all camera containers.
     if (activeView === "house") return false;
@@ -226,16 +232,20 @@ class HACamera extends HTMLElement {
 
     const startedAt = Date.now();
     try {
-      const result = await window.ha.callWS({
-        type: "camera_thumbnail",
-        entity_id: this.entity
-      });
+      const nextSrc = await this.fetchCameraProxySnapshot();
 
-      if (generation !== this.generation || document.hidden || !this.isInActiveView()) return;
+      if (generation !== this.generation || document.hidden || !this.isInActiveView()) {
+        if (nextSrc.startsWith("blob:")) URL.revokeObjectURL(nextSrc);
+        return;
+      }
 
-      if (result?.content) {
-        const mime = result.content_type || "image/jpeg";
-        this.imgEl.src = `data:${mime};base64,${result.content}`;
+      if (nextSrc) {
+        const previousBlobUrl = this.snapshotObjectUrl;
+        this.snapshotObjectUrl = nextSrc.startsWith("blob:") ? nextSrc : null;
+        this.imgEl.src = nextSrc;
+        if (previousBlobUrl && previousBlobUrl !== this.snapshotObjectUrl) {
+          URL.revokeObjectURL(previousBlobUrl);
+        }
         this.snapshotFailures = 0;
         this.setStatus("snapshot", "1S");
       }
@@ -246,8 +256,14 @@ class HACamera extends HTMLElement {
         this.snapshotTimer = null;
         this.fetchSnapshotTick(generation);
       }, nextDelay);
-    } catch (_err) {
-      if (generation !== this.generation || !window.ha?.connected || document.hidden || !this.isInActiveView()) {
+    } catch (err) {
+      if (
+        err?.name === "AbortError" ||
+        generation !== this.generation ||
+        !window.ha?.connected ||
+        document.hidden ||
+        !this.isInActiveView()
+      ) {
         return;
       }
 
@@ -263,8 +279,52 @@ class HACamera extends HTMLElement {
     }
   }
 
+  async fetchCameraProxySnapshot() {
+    const baseUrl = window.CONFIG.haUrl.replace(/\/+$/, "");
+    const entityPath = encodeURIComponent(this.entity);
+    const accessToken = window.ha?.getState?.(this.entity)?.attributes?.access_token;
+
+    let sameOrigin = true;
+    try {
+      sameOrigin = !window.location?.origin || window.location.origin === "null"
+        ? false
+        : new URL(baseUrl).origin === window.location.origin;
+    } catch (_err) {
+      sameOrigin = true;
+    }
+
+    if (!sameOrigin && accessToken && typeof Image !== "undefined") {
+      const tokenUrl = `${baseUrl}/api/camera_proxy/${entityPath}?token=${encodeURIComponent(accessToken)}&t=${Date.now()}`;
+      return new Promise((resolve, reject) => {
+        const loader = new Image();
+        loader.onload = () => resolve(tokenUrl);
+        loader.onerror = () => reject(new Error("Snapshot image load failed"));
+        loader.src = tokenUrl;
+      });
+    }
+
+    this.snapshotAbortController = new AbortController();
+    const url = `${baseUrl}/api/camera_proxy/${entityPath}?t=${Date.now()}`;
+    const response = await fetch(url, {
+      headers: window.CONFIG.haToken ? { Authorization: `Bearer ${window.CONFIG.haToken}` } : {},
+      cache: "no-store",
+      signal: this.snapshotAbortController.signal
+    });
+    this.snapshotAbortController = null;
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
+  }
+
   stopSnapshotLoop() {
     this.generation++;
+    if (this.snapshotAbortController) {
+      this.snapshotAbortController.abort();
+      this.snapshotAbortController = null;
+    }
     if (this.snapshotTimer !== null) {
       clearTimeout(this.snapshotTimer);
       this.snapshotTimer = null;

@@ -24,7 +24,7 @@ const startApp = () => {
 const initializeViewSwitching = () => {
   const STORAGE_KEY = "dashboard-last-view";
   const VALID_VIEWS = ["main", "house", "cameras"];
-  const currentView = { view: "main" };
+  const currentView = { view: null };
 
   const switchView = (newView) => {
     if (currentView.view === newView) return;

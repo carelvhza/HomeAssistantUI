@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 const cameraSource = fs.readFileSync(path.join(root, "js/components/ha-camera.js"), "utf8");
 const connectionSource = fs.readFileSync(path.join(root, "js/ha-connection.js"), "utf8");
+const appSource = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
 const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 function createCameraHarness(initialView = "main") {
@@ -97,12 +98,17 @@ function createCameraHarness(initialView = "main") {
   }
 
   const wsCalls = [];
+  const fetchCalls = [];
+  const revokedUrls = [];
   const subscriptions = [];
-  let wsResponder = async () => ({ content_type: "image/jpeg", content: "AAAA" });
+  let blobSeq = 0;
 
   const window = {
+    location: { origin: "http://192.168.8.118:8123" },
     CONFIG: {
       useMock: false,
+      haUrl: "http://192.168.8.118:8123",
+      haToken: "test-token",
       cameras: [
         { name: "Driveway", entity: "camera.driveway", mockImage: "" },
         { name: "Small Gate", entity: "camera.small_gate", mockImage: "" },
@@ -114,12 +120,13 @@ function createCameraHarness(initialView = "main") {
     },
     ha: {
       connected: true,
+      getState: () => null,
       callWS: async (payload) => {
         wsCalls.push(payload);
         if (payload.type === "camera/webrtc/get_client_config") {
           return { configuration: { iceServers: [] } };
         }
-        return wsResponder(payload);
+        return {};
       },
       subscribeMessage: async (payload, onEvent) => {
         const sub = { payload, onEvent, unsubscribed: false };
@@ -135,6 +142,24 @@ function createCameraHarness(initialView = "main") {
       windowListeners.get(type)?.delete(fn);
     }
   };
+
+  class MockAbortController {
+    constructor() { this.signal = { aborted: false }; }
+    abort() { this.signal.aborted = true; }
+  }
+
+  const fetch = async (url, options) => {
+    fetchCalls.push({ url, options });
+    return {
+      ok: true,
+      status: 200,
+      blob: async () => ({ size: 10 })
+    };
+  };
+
+  const URLMock = class extends URL {};
+  URLMock.createObjectURL = () => `blob:snap-${++blobSeq}`;
+  URLMock.revokeObjectURL = (u) => revokedUrls.push(u);
 
   const document = {
     hidden: false,
@@ -166,6 +191,9 @@ function createCameraHarness(initialView = "main") {
     },
     clearTimeout: (id) => timers.delete(id),
     Date: { now: () => now },
+    fetch,
+    AbortController: MockAbortController,
+    URL: URLMock,
     console
   });
 
@@ -211,9 +239,10 @@ function createCameraHarness(initialView = "main") {
     document,
     peers,
     wsCalls,
+    fetchCalls,
+    revokedUrls,
     subscriptions,
     timers,
-    setWsResponder: (fn) => { wsResponder = fn; },
     mountCamera,
     switchView,
     emitWindow,
@@ -239,33 +268,67 @@ test("house view starts zero camera streams or snapshots on ha-connected", async
   assert.equal(h.peers.length, 0);
 });
 
-test("snapshot cameras poll every ~1s, stop on house view, and resume on cameras view", async () => {
+test("snapshot cameras poll /api/camera_proxy every ~1s, stop on house view, and resume on cameras view", async () => {
   const h = createCameraHarness("main");
   const cam2 = h.mountCamera(2, { small: "", mode: "snapshot" }, ".view-section-main-and-cameras");
   const cam3 = h.mountCamera(3, { small: "", mode: "snapshot" }, ".view-section-main-and-cameras");
 
   // Stagger offsets: cam2 at 500ms, cam3 at 750ms
   await h.advance(499);
-  assert.equal(h.wsCalls.length, 0);
+  assert.equal(h.fetchCalls.length, 0);
   await h.advance(1);
-  assert.equal(h.wsCalls.filter((c) => c.type === "camera_thumbnail").length, 1);
-  assert.equal(cam2.imgElMock.src, "data:image/jpeg;base64,AAAA");
+  assert.equal(h.fetchCalls.length, 1);
+  assert(h.fetchCalls[0].url.includes("/api/camera_proxy/camera.front_gate?t="));
+  assert.equal(h.fetchCalls[0].options.headers.Authorization, "Bearer test-token");
+  assert.equal(cam2.imgElMock.src, "blob:snap-1");
   assert.equal(cam2.statusTextElMock.textContent, "1S");
 
   await h.advance(250);
-  assert.equal(h.wsCalls.filter((c) => c.type === "camera_thumbnail").length, 2);
-  assert.equal(cam3.imgElMock.src, "data:image/jpeg;base64,AAAA");
+  assert.equal(h.fetchCalls.length, 2);
+  assert(h.fetchCalls[1].url.includes("/api/camera_proxy/camera.front_yard?t="));
+  assert.equal(cam3.imgElMock.src, "blob:snap-2");
 
   // Switching to house stops polling completely
-  const countBeforeHouse = h.wsCalls.length;
+  const countBeforeHouse = h.fetchCalls.length;
   h.switchView("house");
   await h.advance(5000);
-  assert.equal(h.wsCalls.length, countBeforeHouse);
+  assert.equal(h.fetchCalls.length, countBeforeHouse);
 
   // Switching to cameras view resumes polling
   h.switchView("cameras");
   await h.advance(1000);
-  assert(h.wsCalls.length > countBeforeHouse);
+  assert(h.fetchCalls.length > countBeforeHouse);
+});
+
+test("app.js applies view-main-active on initial startup when no view is saved", () => {
+  const classes = new Set();
+  const viewMain = {
+    id: "view-main",
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+      contains: (c) => classes.has(c)
+    }
+  };
+  const window = {
+    ha: { init() {} },
+    addEventListener() {},
+    dispatchEvent() {}
+  };
+  const document = {
+    readyState: "complete",
+    addEventListener() {},
+    getElementById: (id) => (id === "view-main" ? viewMain : null)
+  };
+  vm.runInNewContext(appSource, {
+    window,
+    document,
+    localStorage: { getItem: () => null, setItem() {} },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    setTimeout: () => 1,
+    console
+  });
+  assert.equal(classes.has("view-main-active"), true);
 });
 
 test("WebRTC retries after signaling error and ICE failure (generation bug fixed)", async () => {
