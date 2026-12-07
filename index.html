@@ -18,13 +18,14 @@
     (function () {
       var STYLES = ["css/main.css", "css/floorplan.css", "css/components.css"];
       var SCRIPTS = [
-        "config.js",
         "js/mock-data.js",
         "js/ha-connection.js",
+        "js/floorplan-icons.js",
+        "js/ha-actions.js",
         "js/components/ha-internet.js",
         "js/components/ha-topbar.js",
         "js/components/ha-weather.js",
-        "js/components/ha-cooler.js",
+        "js/components/ha-actions.js",
         "js/components/ha-camera.js",
         "js/components/ha-inverter.js",
         "js/components/ha-mode-selector.js",
@@ -41,15 +42,30 @@
           l.href = href + q;
           document.head.appendChild(l);
         });
-        // Dynamic scripts are async by default; chain them to keep execution order
+        // Dynamic scripts are async by default; chain them after config.json sets window.CONFIG
         var i = 0;
-        (function next() {
+        function next() {
           if (i >= SCRIPTS.length) return;
           var s = document.createElement("script");
           s.src = SCRIPTS[i++] + q;
           s.onload = s.onerror = next;
           document.head.appendChild(s);
-        })();
+        }
+
+        fetch("config.json" + q, { cache: version ? "default" : "no-store" })
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status + " loading config.json");
+            return r.json();
+          })
+          .then(function (cfg) {
+            window.CONFIG = cfg || {};
+            next();
+          })
+          .catch(function (err) {
+            console.error("[Bootstrap] Failed to load config.json:", err);
+            window.CONFIG = window.CONFIG || {};
+            next();
+          });
       }
 
       var done = false;
@@ -98,9 +114,9 @@
 
       <!-- Right Section: Cooler + Cameras (adaptive per view) -->
       <aside class="camera-section">
-        <!-- Cooler (shown in main & house views) -->
-        <div class="cooler-container view-section-main-and-house">
-          <ha-cooler></ha-cooler>
+        <!-- Quick Actions Panel (shown in main & house views) -->
+        <div class="cooler-container actions-container view-section-main-and-house">
+          <ha-actions></ha-actions>
         </div>
 
         <!-- Extra cameras (shown in main & cameras views; 1s snapshots) -->

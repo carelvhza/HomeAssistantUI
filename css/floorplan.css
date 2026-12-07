@@ -385,3 +385,16 @@ svg.floorplan-svg {
 .widget-movable {
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s ease, opacity 0.3s ease, filter 0.3s ease;
 }
+
+.widget-clickable {
+  cursor: pointer;
+  pointer-events: bounding-box;
+}
+
+.widget-clickable:hover {
+  filter: brightness(1.25) drop-shadow(0 0 8px currentColor);
+}
+
+.widget-clickable:active {
+  opacity: 0.75;
+}

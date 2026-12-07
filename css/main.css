@@ -42,6 +42,7 @@
   --text-md: 14px;
   --text-lg: 16px;
   --text-xl: 20px;
+  --text-xxl: 24px;
 }
 
 *, *::before, *::after {
@@ -57,6 +58,7 @@ ha-topbar,
 ha-floorplan,
 ha-weather,
 ha-camera,
+ha-actions,
 ha-cooler,
 ha-inverter,
 ha-internet,
@@ -270,7 +272,9 @@ ha-floorplan {
   overflow: hidden;
 }
 
-.cooler-container ha-cooler {
+.cooler-container ha-cooler,
+.cooler-container ha-actions,
+.actions-container ha-actions {
   flex: 1;
   min-height: 0;
 }
@@ -278,11 +282,17 @@ ha-floorplan {
 /* Middle Section: Weather + 2 Cameras */
 .sidebar-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 8px;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.sidebar-section > * {
+  min-width: 0;
 }
 
 /* Right Section: Cameras */
@@ -391,9 +401,20 @@ ha-camera {
   }
 }
 
+@media (max-width: 639px) {
+  #app {
+    grid-template-rows: auto 1fr;
+  }
+}
+
 .extra-info {
   display: flex;
   flex-direction: column;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-md);
+}
+
+.straight-flex {
+  display: flex;
+  flex-wrap: nowrap;
 }

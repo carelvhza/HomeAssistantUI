@@ -1,4 +1,5 @@
 # Local configuration with Home Assistant URL, token, and entity IDs
+config.json
 config.js
 tools/deploy.sh
 floorplan.json

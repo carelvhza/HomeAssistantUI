@@ -80,7 +80,8 @@
       "x": 65,
       "y": 190,
       "title": "Living Room TV",
-      "entity": "media_player.living_room_oled"
+      "entity": "media_player.living_room_oled",
+      "clickAction": { "command": "toggle" }
     },
     {
       "id": "ac-living",
@@ -89,6 +90,7 @@
       "y": 120,
       "title": "Living Room AC",
       "entity": "climate.living_room_ac",
+      "clickAction": { "states": ["cool", "off"] },
       "rules": [
         { "when": ["cool"], "color": "blue" },
         { "when": ["heat"], "color": "orange-pulse" },

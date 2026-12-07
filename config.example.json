@@ -1,0 +1,147 @@
+{
+  "useMock": true,
+  "haUrl": "http://homeassistant.local:8123",
+  "haToken": "YOUR_LONG_LIVED_ACCESS_TOKEN",
+  "cameras": [
+    {
+      "id": "camera.driveway",
+      "name": "Driveway",
+      "entity": "camera.driveway_fluent",
+      "entityHd": "camera.driveway_clear",
+      "mode": "webrtc",
+      "mockImage": "assets/camera-driveway.svg"
+    },
+    {
+      "id": "camera.small_gate",
+      "name": "Small Gate",
+      "entity": "camera.small_gate_fluent",
+      "mode": "webrtc",
+      "mockImage": "assets/camera-gate.svg"
+    },
+    {
+      "id": "camera.front_gate",
+      "name": "Front Gate",
+      "entity": "camera.front_gate",
+      "mode": "snapshot",
+      "mockImage": "assets/camera-gate.svg"
+    },
+    {
+      "id": "camera.front_yard",
+      "name": "Front Yard",
+      "entity": "camera.front_yard",
+      "mode": "snapshot",
+      "mockImage": "assets/camera-gate.svg"
+    },
+    {
+      "id": "camera.east_side",
+      "name": "East Side",
+      "entity": "camera.east_side",
+      "mode": "snapshot",
+      "mockImage": "assets/camera-gate.svg"
+    },
+    {
+      "id": "camera.west_side",
+      "name": "West Side",
+      "entity": "camera.west_side",
+      "mode": "snapshot",
+      "mockImage": "assets/camera-gate.svg"
+    }
+  ],
+  "weatherEntity": "weather.home",
+  "weatherForecastEntity": "weather.home_forecast",
+  "modeEntity": "input_text.time_mode",
+  "enviroWeather": {
+    "temperatureEntity": "sensor.outside_temperature",
+    "humidityEntity": "sensor.outside_humidity",
+    "pressureEntity": "sensor.outside_pressure",
+    "windSpeedEntity": "sensor.outside_wind_speed",
+    "windDirectionEntity": "sensor.outside_wind_direction",
+    "rainRateEntity": "sensor.outside_rain_rate",
+    "feelsLikeEntity": "sensor.outside_feels_like",
+    "dewPointEntity": "sensor.outside_dew_point"
+  },
+  "actions": {
+    "buttons": [
+      {
+        "label": "Cooler",
+        "icon": "air-cooler",
+        "type": "navigate",
+        "title": "Air Cooler",
+        "children": [
+          {
+            "label": "Power",
+            "icon": "power",
+            "type": "action",
+            "entity": "button.cooler_power",
+            "command": "press"
+          },
+          {
+            "label": "Swing",
+            "icon": "swing",
+            "type": "action",
+            "entity": "button.cooler_swing",
+            "command": "press"
+          },
+          {
+            "label": "Speed",
+            "icon": "speed",
+            "type": "action",
+            "entity": "button.cooler_speed",
+            "command": "press"
+          },
+          {
+            "label": "More",
+            "icon": "menu",
+            "type": "navigate",
+            "title": "Extra Devices",
+            "children": [
+              {
+                "label": "Living TV",
+                "icon": "tv",
+                "type": "action",
+                "entity": "media_player.living_room_tv",
+                "states": ["on", "off"]
+              },
+              {
+                "label": "Router UI",
+                "icon": "router",
+                "type": "action",
+                "url": "http://192.168.1.1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Living AC",
+        "icon": "air-conditioner",
+        "type": "action",
+        "entity": "climate.living_room_ac",
+        "states": ["cool", "off"]
+      },
+      {
+        "label": "HA Docs",
+        "icon": "home-assistant",
+        "type": "action",
+        "url": "https://www.home-assistant.io"
+      }
+    ]
+  },
+  "internet": {
+    "connectionEntity": "binary_sensor.internet_online",
+    "pingEntity": "sensor.ping_average",
+    "downloadSpeedEntity": "sensor.download_throughput",
+    "slowPingThresholdMs": 100,
+    "lowDownloadMbps": 0,
+    "highDownloadMbps": 200
+  },
+  "inverter": {
+    "solarPowerEntity": "sensor.solar_power",
+    "solarVoltEntity": "sensor.solar_voltage",
+    "gridVoltEntity": "sensor.grid_voltage",
+    "gridPowerEntity": "sensor.grid_power",
+    "batterySocEntity": "sensor.battery_soc",
+    "batteryRateEntity": "sensor.battery_rate",
+    "batteryPowerEntity": "sensor.battery_power"
+  }
+}

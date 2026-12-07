@@ -5,6 +5,8 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
+const iconsSource = fs.readFileSync(path.join(root, "js/floorplan-icons.js"), "utf8");
+const actionsLibSource = fs.readFileSync(path.join(root, "js/ha-actions.js"), "utf8");
 const floorplanSource = fs.readFileSync(path.join(root, "js/components/ha-floorplan.js"), "utf8");
 const liveFloorplanPath = path.join(root, "floorplan.json");
 const liveFloorplanJson = fs.existsSync(liveFloorplanPath)
@@ -84,7 +86,7 @@ function createFloorplanHarness(configOverride = {}, fetchImpl = null) {
     removeEventListener: (t, fn) => listeners.get(t)?.delete(fn)
   };
 
-  vm.runInNewContext(floorplanSource, {
+  vm.runInNewContext(`${iconsSource}\n${actionsLibSource}\n${floorplanSource}`, {
     HTMLElement,
     window,
     fetch: fetchImpl || (async () => ({ ok: true, json: async () => liveFloorplanJson })),
@@ -152,16 +154,8 @@ function createFloorplanHarness(configOverride = {}, fetchImpl = null) {
 test("live floorplan.json renders all 17 rooms, access widgets, and detections", (t) => {
   if (!liveFloorplanJson) return t.skip("local floorplan.json not present");
   assert.equal(liveFloorplanJson.rooms.length, 17);
-  const h = createFloorplanHarness({
-    rooms: {
-      mainBedroom: { lightEntity: "light.main_bed", motionEntity: "binary_sensor.mb_motion", tempEntity: "sensor.mb_temp" }
-    },
-    doors: { recroomSouth: "binary_sensor.rec_south" },
-    chromecasts: { livingRoom: "media_player.living_cast" },
-    computers: { mainBedPc: "binary_sensor.mb_pc" },
-    access: { southGate: "binary_sensor.south_gate" },
-    drivewayDetections: { person: "binary_sensor.dw_person" }
-  });
+  assert(!JSON.stringify(liveFloorplanJson).includes('"configRef"'), "floorplan.json must not depend on configRef");
+  const h = createFloorplanHarness({});
 
   const fp = new h.HAFloorplan();
   fp.setConfig(liveFloorplanJson);
@@ -178,24 +172,19 @@ test("live floorplan.json renders all 17 rooms, access widgets, and detections",
   assert(fp.innerHTML.includes('id="small-gate"'));
   assert(fp.innerHTML.includes('id="small-gate-detection-person"'));
 
-  h.emitState("light.main_bed", "on");
+  h.emitState("light.main_bedroom", "on");
   assert(fp.querySelector("#room-main-bed").classList.contains("is-lit"));
 
-  h.emitState("sensor.mb_temp", "23.46");
+  h.emitState("sensor.miaomiaoce_t2_7d1f_temperature", "23.46");
   assert.equal(fp.querySelector("#room-main-bed").querySelector(".room-temp-text").textContent, "23.5 °C");
 
-  h.emitState("binary_sensor.rec_south", "open");
+  h.emitState("binary_sensor.contact_sensor_door", "open");
   assert(fp.querySelector("#door-rec-south").classList.contains("is-open"));
 
-  if (fp.querySelector("#cast-living")) {
-    h.emitState("media_player.living_cast", "playing");
-    assert(fp.querySelector("#cast-living").classList.contains("is-on"));
-  }
-
-  h.emitState("binary_sensor.mb_pc", "on");
+  h.emitState("binary_sensor.ilse_bedroom_ilse_pc", "on");
   assert(fp.querySelector("#pc-mainbed").classList.contains("is-on"));
 
-  h.emitState("binary_sensor.south_gate", "on");
+  h.emitState("binary_sensor.contact_sensor_door_9", "on");
   assert(fp.querySelector("#south-gate").classList.contains("is-open"));
 
   // Small gate now uses pedestrian-gate markup with swinging leaf; doors include animated inner panels
@@ -221,7 +210,7 @@ test("live floorplan.json renders all 17 rooms, access widgets, and detections",
   assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[0])), {
     domain: "light",
     service: "toggle",
-    data: { entity_id: "light.main_bed" }
+    data: { entity_id: "light.main_bedroom" }
   });
 });
 
@@ -696,4 +685,115 @@ test("viewBox auto dynamically centers arbitrary room layouts and preserves expl
   // Explicit fixed viewBox stays untouched unless viewBox is auto/omitted
   fp.setConfig({ ...autoCfg, viewBox: "0 0 800 800" });
   assert(fp.innerHTML.includes('viewBox="0 0 800 800"'));
+});
+
+test("config.example.json and index.html decouple dashboard config from floorplan.json", () => {
+  const exampleCfg = JSON.parse(fs.readFileSync(path.join(root, "config.example.json"), "utf8"));
+  for (const forbidden of ["rooms", "doors", "access", "chromecasts", "computers", "drivewayDetections", "smallGateDetections"]) {
+    assert.equal(Object.prototype.hasOwnProperty.call(exampleCfg, forbidden), false, `Unexpected floorplan key ${forbidden} in config.example.json`);
+  }
+  assert(Array.isArray(exampleCfg.cameras) && exampleCfg.cameras.length === 6);
+  assert(!floorplanSource.includes("window.CONFIG"), "ha-floorplan.js must not read window.CONFIG");
+
+  const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert(indexHtml.includes('"config.json"'), "index.html should fetch config.json");
+  assert(!indexHtml.includes('"config.js"'), "index.html should no longer reference config.js");
+});
+
+test("floorplan widget clickAction supports default entity, custom entity, fixed value, command, and 2-state toggle", () => {
+  const cfg = {
+    viewBox: "0 0 600 400",
+    rooms: [],
+    widgets: [
+      {
+        id: "w-tv",
+        kind: "tv",
+        x: 100,
+        y: 100,
+        entity: "media_player.living_tv|app_id",
+        clickAction: { states: ["on", "off"] }
+      },
+      {
+        id: "w-ac",
+        kind: "air-conditioner",
+        x: 200,
+        y: 100,
+        entity: "climate.bedroom_ac",
+        clickAction: { states: ["cool", "off"] }
+      },
+      {
+        id: "w-gate",
+        kind: "gate",
+        x: 300,
+        y: 100,
+        entity: "binary_sensor.gate_sensor",
+        clickAction: { entity: "button.gate_relay", command: "press" }
+      },
+      {
+        id: "w-fan",
+        kind: "fan",
+        x: 400,
+        y: 100,
+        entity: "switch.bedroom_fan",
+        clickAction: { value: "on" }
+      }
+    ]
+  };
+
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(cfg);
+  fp.connectedCallback();
+
+  assert(fp.innerHTML.includes("widget-clickable"));
+
+  // w-tv toggles main entity (stripping |app_id for service call and reading state cleanly)
+  h.window.ha.states.set("media_player.living_tv", { state: "off", attributes: { app_id: "YouTube" } });
+  fp.querySelector("#w-tv").click();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[0])), {
+    domain: "media_player",
+    service: "turn_on",
+    data: { entity_id: "media_player.living_tv" }
+  });
+
+  h.emitState("media_player.living_tv", "on", { app_id: "YouTube" });
+  fp.querySelector("#w-tv").click();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[1])), {
+    domain: "media_player",
+    service: "turn_off",
+    data: { entity_id: "media_player.living_tv" }
+  });
+
+  // w-ac toggles climate between cool and off
+  h.emitState("climate.bedroom_ac", "cool");
+  fp.querySelector("#w-ac").click();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[2])), {
+    domain: "climate",
+    service: "turn_off",
+    data: { entity_id: "climate.bedroom_ac" }
+  });
+
+  h.emitState("climate.bedroom_ac", "off");
+  fp.querySelector("#w-ac").click();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[3])), {
+    domain: "climate",
+    service: "set_hvac_mode",
+    data: { entity_id: "climate.bedroom_ac", hvac_mode: "cool" }
+  });
+
+  // w-gate calls explicit override entity button.gate_relay press
+  fp.querySelector("#w-gate").click();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[4])), {
+    domain: "button",
+    service: "press",
+    data: { entity_id: "button.gate_relay" }
+  });
+
+  // w-fan sets explicit value "on"
+  fp.querySelector("#w-fan").click();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.serviceCalls[5])), {
+    domain: "switch",
+    service: "turn_on",
+    data: { entity_id: "switch.bedroom_fan" }
+  });
 });
