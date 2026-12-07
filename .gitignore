@@ -1,6 +1,7 @@
 # Local configuration with Home Assistant URL, token, and entity IDs
 config.js
 tools/deploy.sh
+floorplan.json
 
 # OS / editor artifacts
 .DS_Store
