@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "viewBox": "0 110 940 940",
+  "preserveAspectRatio": "xMaxYMid meet",
+  "dividers": [
+    {
+      "type": "line",
+      "x1": 232,
+      "y1": 425,
+      "x2": 284,
+      "y2": 425,
+      "stroke": "#ffffff",
+      "strokeWidth": 4.5,
+      "strokeLinecap": "round"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-main-bath",
+      "key": "mainBathroom",
+      "name": "Main Bathroom",
+      "shape": { "type": "rect", "x": 692, "y": 97, "width": 146, "height": 102, "rx": 4 },
+      "tempLabel": { "x": 725, "y": 150, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.mainBathroom.lightEntity" },
+        "motion": { "configRef": "rooms.mainBathroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.mainBathroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-main-bed",
+      "key": "mainBedroom",
+      "name": "Main Bedroom",
+      "shape": { "type": "rect", "x": 441, "y": 97, "width": 243, "height": 237, "rx": 5 },
+      "tempLabel": { "x": 585, "y": 145, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.mainBedroom.lightEntity" },
+        "motion": { "configRef": "rooms.mainBedroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.mainBedroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-work",
+      "key": "workRoom",
+      "name": "Work Room",
+      "shape": { "type": "rect", "x": 292, "y": 97, "width": 141, "height": 175, "rx": 4 },
+      "tempLabel": { "x": 330, "y": 145, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.workRoom.lightEntity" },
+        "motion": { "configRef": "rooms.workRoom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.workRoom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-small-bath",
+      "key": "smallBathroom",
+      "name": "Small Bathroom",
+      "shape": { "type": "rect", "x": 232, "y": 186, "width": 52, "height": 86, "rx": 3 },
+      "tempLabel": { "x": 236, "y": 235, "small": true, "placeholder": "--.-°" },
+      "sensors": {
+        "light": { "configRef": "rooms.smallBathroom.lightEntity" },
+        "motion": { "configRef": "rooms.smallBathroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.smallBathroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-north-hall",
+      "key": "northHallway",
+      "name": "North Hallway",
+      "shape": { "type": "polygon", "points": "232,274 433,274 433,334 284,334 284,425 232,425" },
+      "tempLabel": { "x": 325, "y": 312, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.northHallway.lightEntity" },
+        "motion": { "configRef": "rooms.northHallway.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.northHallway.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-living",
+      "key": "livingRoom",
+      "name": "Living Room",
+      "shape": { "type": "rect", "x": 66, "y": 237, "width": 157, "height": 185, "rx": 4 },
+      "tempLabel": { "x": 135, "y": 275, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.livingRoom.lightEntity" },
+        "motion": { "configRef": "rooms.livingRoom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.livingRoom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-bath",
+      "key": "bathroom",
+      "name": "Bathroom",
+      "shape": { "type": "rect", "x": 66, "y": 430, "width": 157, "height": 108, "rx": 4 },
+      "tempLabel": { "x": 135, "y": 475, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.bathroom.lightEntity" },
+        "motion": { "configRef": "rooms.bathroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.bathroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-bed",
+      "key": "bedroom",
+      "name": "Bedroom",
+      "shape": { "type": "rect", "x": 66, "y": 546, "width": 157, "height": 178, "rx": 4 },
+      "tempLabel": { "x": 135, "y": 585, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.bedroom.lightEntity" },
+        "motion": { "configRef": "rooms.bedroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.bedroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-rec",
+      "key": "recroom",
+      "name": "Recroom",
+      "shape": { "type": "rect", "x": 16, "y": 733, "width": 338, "height": 258, "rx": 5 },
+      "tempLabel": { "x": 240, "y": 780, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.recroom.lightEntity" },
+        "motion": { "configRef": "rooms.recroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.recroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-south-hall",
+      "key": "southHallway",
+      "name": "South Hallway",
+      "shape": { "type": "polygon", "points": "232,425 284,425 284,660 362,660 362,733 232,733" },
+      "tempLabel": { "x": 238, "y": 540, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.southHallway.lightEntity" },
+        "motion": { "configRef": "rooms.southHallway.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.southHallway.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-dining",
+      "key": "diningRoom",
+      "name": "Dining Room",
+      "shape": { "type": "rect", "x": 362, "y": 660, "width": 164, "height": 190, "rx": 4 },
+      "tempLabel": { "x": 430, "y": 700, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.diningRoom.lightEntity" },
+        "motion": { "configRef": "rooms.diningRoom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.diningRoom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-spare",
+      "key": "spareRoom",
+      "name": "Spare Room",
+      "shape": { "type": "rect", "x": 362, "y": 855, "width": 164, "height": 136, "rx": 4 },
+      "tempLabel": { "x": 430, "y": 895, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.spareRoom.lightEntity" },
+        "motion": { "configRef": "rooms.spareRoom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.spareRoom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-wash",
+      "key": "washroom",
+      "name": "Washroom",
+      "shape": { "type": "rect", "x": 595, "y": 504, "width": 179, "height": 150, "rx": 4 },
+      "tempLabel": { "x": 660, "y": 550, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.washroom.lightEntity" },
+        "motion": { "configRef": "rooms.washroom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.washroom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-kitchen",
+      "key": "kitchen",
+      "name": "Kitchen",
+      "shape": { "type": "rect", "x": 533, "y": 662, "width": 241, "height": 175, "rx": 4 },
+      "tempLabel": { "x": 680, "y": 705, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.kitchen.lightEntity" },
+        "motion": { "configRef": "rooms.kitchen.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.kitchen.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-out",
+      "key": "outRoom",
+      "name": "Out Room",
+      "title": "Out Room",
+      "shape": { "type": "rect", "x": 783, "y": 325, "width": 149, "height": 57, "rx": 4 },
+      "tempLabel": { "x": 835, "y": 361, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.outRoom.lightEntity" },
+        "motion": { "configRef": "rooms.outRoom.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.outRoom.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-workshop",
+      "key": "workshop",
+      "name": "Workshop",
+      "shape": { "type": "rect", "x": 783, "y": 386, "width": 149, "height": 114, "rx": 4 },
+      "tempLabel": { "x": 835, "y": 431, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.workshop.lightEntity" },
+        "motion": { "configRef": "rooms.workshop.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.workshop.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-garage",
+      "key": "garage",
+      "name": "Garage",
+      "shape": { "type": "rect", "x": 783, "y": 504, "width": 149, "height": 334, "rx": 4 },
+      "tempLabel": { "x": 835, "y": 550, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "configRef": "rooms.garage.lightEntity" },
+        "motion": { "configRef": "rooms.garage.motionEntity", "offDelayMs": 25000 },
+        "temperature": { "configRef": "rooms.garage.tempEntity", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    }
+  ],
+  "widgets": [
+    {
+      "id": "pc-mainbed",
+      "kind": "desktop",
+      "x": 615,
+      "y": 260,
+      "title": "Main Bedroom PC",
+      "configRef": "computers.mainBedPc"
+    },
+    {
+      "id": "cast-living",
+      "kind": "cast",
+      "x": 125,
+      "y": 380,
+      "title": "Living Room Chromecast",
+      "configRef": "chromecasts.livingRoom"
+    },
+    {
+      "id": "door-living-north",
+      "kind": "door",
+      "x": 180,
+      "y": 190,
+      "configRef": "doors.livingNorth"
+    },
+    {
+      "id": "door-rec-north",
+      "kind": "door",
+      "x": 24,
+      "y": 755,
+      "title": "Recroom Top-Left Door",
+      "configRef": "doors.recroomNorth"
+    },
+    {
+      "id": "door-rec-south",
+      "kind": "sliding-door",
+      "x": 24,
+      "y": 920,
+      "title": "Recroom Sliding Door",
+      "configRef": "doors.recroomSouth"
+    },
+    {
+      "id": "cast-recroom",
+      "kind": "cast",
+      "x": 145,
+      "y": 750,
+      "title": "Recroom Chromecast",
+      "configRef": "chromecasts.recroom"
+    },
+    {
+      "id": "pc-rec-right",
+      "kind": "desktop",
+      "x": 285,
+      "y": 850,
+      "title": "Recroom PC (Right)",
+      "configRef": "computers.recroomPcRight"
+    },
+    {
+      "id": "pc-rec-mid",
+      "kind": "desktop",
+      "x": 145,
+      "y": 930,
+      "title": "Recroom PC (Middle)",
+      "configRef": "computers.recroomPcMid"
+    },
+    {
+      "id": "door-hallway",
+      "kind": "door",
+      "x": 250,
+      "y": 460,
+      "title": "Hallway Door",
+      "configRef": "doors.hallwayDoor"
+    },
+    {
+      "id": "pc-dining-laptop",
+      "kind": "laptop",
+      "x": 380,
+      "y": 800,
+      "title": "Dining Room Laptop",
+      "configRef": "computers.diningLaptop"
+    },
+    {
+      "id": "door-spareroom",
+      "kind": "door",
+      "x": 490,
+      "y": 944,
+      "title": "Spare Room Door",
+      "configRef": "doors.spareroomDoor"
+    },
+    {
+      "id": "door-kitchen",
+      "kind": "door",
+      "x": 545,
+      "y": 672,
+      "title": "Kitchen Door",
+      "configRef": "doors.kitchenDoor"
+    },
+    {
+      "id": "door-workshop",
+      "kind": "door",
+      "x": 791,
+      "y": 450,
+      "title": "Workshop/Storeroom Door",
+      "configRef": "doors.workshopDoor"
+    },
+    {
+      "id": "garage-door",
+      "kind": "garage-door",
+      "x": 795,
+      "y": 792,
+      "title": "Garage Door",
+      "label": "GARAGE DOOR",
+      "configRef": "access.garageDoor"
+    },
+    {
+      "id": "south-gate",
+      "kind": "gate",
+      "x": 795,
+      "y": 870,
+      "title": "South Gate",
+      "label": "GATE",
+      "configRef": "access.southGate"
+    },
+    {
+      "id": "detection-person",
+      "kind": "detection",
+      "glyph": "person",
+      "x": 800,
+      "y": 920,
+      "title": "Person",
+      "ariaLabel": "Person detected",
+      "configRef": "drivewayDetections.person"
+    },
+    {
+      "id": "detection-vehicle",
+      "kind": "detection",
+      "glyph": "vehicle",
+      "x": 835,
+      "y": 920,
+      "title": "Vehicle",
+      "ariaLabel": "Vehicle detected",
+      "configRef": "drivewayDetections.vehicle"
+    },
+    {
+      "id": "detection-pet",
+      "kind": "detection",
+      "glyph": "pet",
+      "x": 880,
+      "y": 920,
+      "title": "Pet",
+      "ariaLabel": "Pet detected",
+      "configRef": "drivewayDetections.pet"
+    },
+    {
+      "id": "small-gate",
+      "kind": "gate",
+      "x": 560,
+      "y": 870,
+      "scale": 0.7,
+      "title": "Small Gate",
+      "label": "SMALL GATE",
+      "labelPos": { "x": 602, "y": 864, "className": "access-label small-gate-label" },
+      "configRef": "access.smallGate"
+    },
+    {
+      "id": "small-gate-detection-person",
+      "kind": "detection",
+      "glyph": "person",
+      "x": 550,
+      "y": 905,
+      "title": "Person",
+      "ariaLabel": "Person detected",
+      "configRef": "smallGateDetections.person"
+    },
+    {
+      "id": "small-gate-detection-vehicle",
+      "kind": "detection",
+      "glyph": "vehicle",
+      "x": 585,
+      "y": 905,
+      "title": "Vehicle",
+      "ariaLabel": "Vehicle detected",
+      "configRef": "smallGateDetections.vehicle"
+    },
+    {
+      "id": "small-gate-detection-pet",
+      "kind": "detection",
+      "glyph": "pet",
+      "x": 630,
+      "y": 905,
+      "title": "Pet",
+      "ariaLabel": "Pet detected",
+      "configRef": "smallGateDetections.pet"
+    }
+  ]
+}

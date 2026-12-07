@@ -33,6 +33,7 @@
       ];
 
       function load(version) {
+        window.APP_VERSION = version || "";
         var q = version ? "?v=" + encodeURIComponent(version) : "";
         STYLES.forEach(function (href) {
           var l = document.createElement("link");

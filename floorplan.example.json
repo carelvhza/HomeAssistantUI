@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "viewBox": "0 0 600 420",
+  "preserveAspectRatio": "xMidYMid meet",
+  "dividers": [
+    {
+      "type": "line",
+      "x1": 240,
+      "y1": 210,
+      "x2": 320,
+      "y2": 210,
+      "stroke": "#ffffff",
+      "strokeWidth": 4,
+      "strokeLinecap": "round"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room-living",
+      "key": "livingRoom",
+      "name": "Living Room",
+      "title": "Living Room",
+      "shape": { "type": "rect", "x": 30, "y": 30, "width": 210, "height": 220, "rx": 5 },
+      "tempLabel": { "x": 100, "y": 85, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "entity": "light.living_room", "when": ["on"] },
+        "motion": { "entity": "binary_sensor.living_room_motion", "when": ["on"], "offDelayMs": 25000 },
+        "temperature": { "entity": "sensor.living_room_temperature", "unit": "°C", "decimals": 1 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-kitchen",
+      "key": "kitchen",
+      "name": "Kitchen",
+      "title": "Kitchen",
+      "shape": { "type": "rect", "x": 320, "y": 30, "width": 240, "height": 220, "rx": 5 },
+      "tempLabel": { "x": 405, "y": 85, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "entity": "light.kitchen", "when": ["on"] },
+        "temperature": { "entity": "sensor.kitchen_temperature", "unit": "°C", "decimals": 1 }
+      },
+      "rules": [
+        { "entity": "sensor.kitchen_temperature", "above": 28, "class": "is-hot" },
+        { "entity": "binary_sensor.kitchen_smoke", "when": ["on"], "classes": ["has-alert", "is-smoke"] }
+      ],
+      "clickAction": { "type": "toggleLight" }
+    },
+    {
+      "id": "room-hallway",
+      "key": "hallway",
+      "name": "Hallway",
+      "title": "Hallway",
+      "shape": { "type": "polygon", "points": "240,30 320,30 320,250 560,250 560,360 240,360" },
+      "tempLabel": { "x": 252, "y": 310, "placeholder": "--.- °C" },
+      "sensors": {
+        "light": { "entity": "light.hallway", "when": ["on"] },
+        "motion": { "entity": "binary_sensor.hallway_motion", "when": ["on"], "offDelayMs": 20000 }
+      },
+      "clickAction": { "type": "toggleLight" }
+    }
+  ],
+  "widgets": [
+    {
+      "id": "cast-living",
+      "kind": "cast",
+      "x": 115,
+      "y": 190,
+      "title": "Living Room TV Cast",
+      "entity": "media_player.living_room_tv",
+      "rules": [
+        { "class": "is-on", "when": ["playing", "paused"] },
+        { "class": "is-paused", "when": ["paused"] },
+        { "class": "is-off", "when": ["off", "idle", "standby", "unavailable"] }
+      ]
+    },
+    {
+      "id": "door-front",
+      "kind": "door",
+      "x": 265,
+      "y": 50,
+      "title": "Front Door",
+      "entity": "binary_sensor.front_door",
+      "rule": { "class": "is-open", "when": ["on", "open"] }
+    },
+    {
+      "id": "door-patio",
+      "kind": "sliding-door",
+      "x": 520,
+      "y": 140,
+      "title": "Patio Sliding Door",
+      "entity": "binary_sensor.patio_door",
+      "rule": { "class": "is-open", "when": ["on", "open"] }
+    },
+    {
+      "id": "pc-study",
+      "kind": "desktop",
+      "x": 450,
+      "y": 290,
+      "title": "Hallway Desk PC",
+      "entity": "binary_sensor.study_pc",
+      "rule": { "class": "is-on", "when": ["on"] }
+    },
+    {
+      "id": "detection-person",
+      "kind": "detection",
+      "glyph": "person",
+      "x": 120,
+      "y": 300,
+      "title": "Front Entry Person",
+      "ariaLabel": "Person detected",
+      "entity": "binary_sensor.front_camera_person"
+    }
+  ]
+}
