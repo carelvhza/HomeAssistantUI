@@ -940,18 +940,19 @@ class HAFloorplan extends HTMLElement {
 
     if (spec.custom === "pedestrian-gate") {
       const swingMarkup = `
-        <rect x="0" y="12" width="10" height="18" rx="2" fill="currentColor" opacity="0.85" />
-        <rect x="115" y="12" width="10" height="18" rx="2" fill="currentColor" opacity="0.85" />
-        <path class="pedestrian-gate-arc" d="M115 21 A105 105 0 0 0 49 -76" />
-        <g transform="translate(10, 21)">
+        <rect x="0" y="0" width="56" height="68" rx="3" fill="none" stroke="currentColor" stroke-width="2.6" />
+        <line class="door-open-gap" x1="0" y1="68" x2="56" y2="68" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 4" opacity="0" />
+        <g transform="translate(0, 34)">
           <g class="pedestrian-gate-leaf">
-            <rect x="0" y="-6" width="105" height="12" rx="2" fill="#151a24" stroke="currentColor" stroke-width="2.4" />
-            <line x1="18" y1="-6" x2="18" y2="6" stroke="currentColor" stroke-width="2" />
-            <line x1="36" y1="-6" x2="36" y2="6" stroke="currentColor" stroke-width="2" />
-            <line x1="54" y1="-6" x2="54" y2="6" stroke="currentColor" stroke-width="2" />
-            <line x1="72" y1="-6" x2="72" y2="6" stroke="currentColor" stroke-width="2" />
-            <line x1="90" y1="-6" x2="90" y2="6" stroke="currentColor" stroke-width="2" />
-            <circle cx="98" cy="0" r="2.2" fill="currentColor" />
+            <rect x="0" y="-34" width="56" height="68" rx="3" fill="#151a24" stroke="currentColor" stroke-width="2.4" />
+            <line x1="0" y1="-16" x2="56" y2="-16" stroke="currentColor" stroke-width="2.4" />
+            <line x1="0" y1="16" x2="56" y2="16" stroke="currentColor" stroke-width="2.4" />
+            <line x1="10" y1="-28" x2="10" y2="28" stroke="currentColor" stroke-width="2.1" />
+            <line x1="20" y1="-28" x2="20" y2="28" stroke="currentColor" stroke-width="2.1" />
+            <line x1="30" y1="-28" x2="30" y2="28" stroke="currentColor" stroke-width="2.1" />
+            <line x1="40" y1="-28" x2="40" y2="28" stroke="currentColor" stroke-width="2.1" />
+            <line x1="48" y1="-28" x2="48" y2="28" stroke="currentColor" stroke-width="2.1" />
+            <circle cx="51" cy="0" r="2.2" fill="currentColor" />
           </g>
         </g>
       `;

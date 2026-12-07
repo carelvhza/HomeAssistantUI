@@ -260,23 +260,15 @@ svg.floorplan-svg {
   transform: translateX(-55px);
 }
 
-/* Pedestrian Gate (Swinging hinged gate leaf) */
+/* Pedestrian Gate (Front-facing grated gate with door-style perspective swing) */
 .pedestrian-gate {
   color: #38bdf8;
   cursor: default;
   transition: all 0.3s ease;
 }
 
-.pedestrian-gate-arc {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
-  opacity: 0.35;
-}
-
 .pedestrian-gate-leaf {
-  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .pedestrian-gate.is-open {
@@ -285,8 +277,12 @@ svg.floorplan-svg {
   animation: door-alert-pulse 1.4s infinite ease-in-out;
 }
 
+.pedestrian-gate.is-open .door-open-gap {
+  opacity: 0.65;
+}
+
 .pedestrian-gate.is-open .pedestrian-gate-leaf {
-  transform: rotate(-68deg);
+  transform: scaleX(0.42) skewY(12deg);
 }
 
 .access-label {
