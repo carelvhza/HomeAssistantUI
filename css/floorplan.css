@@ -1,0 +1,213 @@
+/* --- Floorplan SVG & Interactive Elements --- */
+svg.floorplan-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+/* Room Base Polygon/Rect */
+.room-shape {
+  fill: #15181f;
+  stroke: #2d3342;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  transition: fill 0.3s ease, stroke 0.25s ease, filter 0.25s ease;
+  cursor: pointer;
+}
+
+.room-shape:hover {
+  fill: #1d222d;
+}
+
+/* Light ON State: Warm amber illumination */
+.room.is-lit .room-shape {
+  fill: rgba(245, 158, 11, 0.28) !important;
+  stroke: #d97706;
+  filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.45));
+}
+
+/* Motion Detected State: Vibrant pulsing border */
+.room.has-motion .room-shape {
+  stroke: var(--color-motion) !important;
+  stroke-width: 6;
+  filter: drop-shadow(0 0 12px var(--color-motion-glow));
+  animation: motion-border-pulse 1.8s infinite ease-in-out;
+}
+
+@keyframes motion-border-pulse {
+  0% {
+    stroke-color: #ff5722;
+    filter: drop-shadow(0 0 6px rgba(255, 86, 34, 0.2));
+  }
+  50% {
+    stroke-color: #ff7043;
+    filter: drop-shadow(0 0 16px rgba(255, 87, 34, 0.5));
+  }
+  100% {
+    stroke-color: #ff5722;
+    filter: drop-shadow(0 0 6px rgba(255, 87, 34, 0.2));
+  }
+}
+
+/* Room Temperature Labels */
+.room-temp-text {
+  font-family: var(--font-family);
+  font-size: 24px;
+  font-weight: 600;
+  fill: #f9fafb;
+  letter-spacing: 0.4px;
+  pointer-events: none;
+}
+
+.room-temp-text.small {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.room-label-sub {
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 700;
+  fill: #64748b;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+/* Door States (Recroom South sliding, Recroom North, Living North) */
+.door-item {
+  color: #38bdf8;
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.door-item.is-open,
+.detection-item.is-active {
+  color: #ff5722 !important;
+  filter: drop-shadow(0 0 10px rgba(255, 87, 34, 0.9));
+  animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.detection-item {
+  color: #fff;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.detection-item.is-visible {
+  visibility: visible;
+}
+
+.detection-item.is-faded {
+  color: #808080;
+}
+
+@keyframes door-alert-pulse {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px rgba(255, 87, 34, 0.6)); }
+  50% { opacity: 0.7; filter: drop-shadow(0 0 14px rgba(255, 87, 34, 1)); }
+}
+
+/* Chromecast States (Recroom & Living Room) */
+.cast-item {
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.cast-item.is-off {
+  color: #334155 !important;
+  opacity: 0.45;
+}
+
+.cast-item.is-on {
+  color: #a855f7 !important;
+  opacity: 1;
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.9));
+}
+
+/* Computer / PC States (4 PCs: Gray when OFF, Gold Accent when ON) */
+.pc-item {
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.pc-item.is-off {
+  color: #334155 !important;
+  opacity: 0.45;
+}
+
+.pc-item.is-on {
+  color: #fbbf24 !important;
+  opacity: 1;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+}
+
+/* Garage Door (Sectional roll-up at bottom of Garage) */
+.garage-door-widget {
+  color: #38bdf8;
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.garage-door-box {
+  fill: #151a24;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.garage-slat {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.garage-door-widget.is-open {
+  color: #ff5722 !important;
+  filter: drop-shadow(0 0 12px rgba(255, 87, 34, 0.9));
+  animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.garage-door-widget.is-open .garage-slat {
+  transform: translateY(-8px);
+  opacity: 0.15;
+}
+
+/* South Gate (Sliding gate to the left) */
+.gate-south {
+  color: #38bdf8;
+  cursor: default;
+  transition: all 0.3s ease;
+}
+
+.gate-track {
+  fill: #151a24;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.gate-sliding-panel {
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gate-south.is-open {
+  color: #ff5722 !important;
+  filter: drop-shadow(0 0 12px rgba(255, 87, 34, 0.9));
+  animation: door-alert-pulse 1.4s infinite ease-in-out;
+}
+
+.gate-south.is-open .gate-sliding-panel {
+  transform: translateX(-55px);
+}
+
+.access-label {
+  font-family: var(--font-family);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+.access-label.small-gate-label {
+  fill: #38bdf8;
+}

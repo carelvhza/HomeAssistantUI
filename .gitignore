@@ -1,0 +1,10 @@
+# Local configuration with Home Assistant URL, token, and entity IDs
+config.js
+tools/deploy.sh
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.log
+node_modules/

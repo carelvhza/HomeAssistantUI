@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Home Assistant Tablet UI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0c0e12">
+
+  <!--
+    Cache-busting loader. Home Assistant serves /local files with a 31-day Cache-Control,
+    including this page, so this file must stay stable and never list versioned URLs itself.
+    It fetches version.json uncached and loads every asset with ?v=<version>.
+    tools/deploy.sh rewrites version.json on each deployment.
+  -->
+  <script>
+    (function () {
+      var STYLES = ["css/main.css", "css/floorplan.css", "css/components.css"];
+      var SCRIPTS = [
+        "config.js",
+        "js/mock-data.js",
+        "js/ha-connection.js",
+        "js/components/ha-internet.js",
+        "js/components/ha-topbar.js",
+        "js/components/ha-weather.js",
+        "js/components/ha-cooler.js",
+        "js/components/ha-camera.js",
+        "js/components/ha-inverter.js",
+        "js/components/ha-mode-selector.js",
+        "js/components/ha-floorplan.js",
+        "js/app.js"
+      ];
+
+      function load(version) {
+        var q = version ? "?v=" + encodeURIComponent(version) : "";
+        STYLES.forEach(function (href) {
+          var l = document.createElement("link");
+          l.rel = "stylesheet";
+          l.href = href + q;
+          document.head.appendChild(l);
+        });
+        // Dynamic scripts are async by default; chain them to keep execution order
+        var i = 0;
+        (function next() {
+          if (i >= SCRIPTS.length) return;
+          var s = document.createElement("script");
+          s.src = SCRIPTS[i++] + q;
+          s.onload = s.onerror = next;
+          document.head.appendChild(s);
+        })();
+      }
+
+      var done = false;
+      function go(v) { if (!done) { done = true; load(v); } }
+      // If version.json is unreachable, fall back to the last known version
+      var timer = setTimeout(function () { go(localStorage.getItem("ui-version")); }, 5000);
+      fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          clearTimeout(timer);
+          try { localStorage.setItem("ui-version", j.version); } catch (e) {}
+          go(j.version);
+        })
+        .catch(function () { clearTimeout(timer); go(localStorage.getItem("ui-version")); });
+    })();
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- Topbar: Alerts, system load metric, live clock & connection status -->
+    <ha-topbar></ha-topbar>
+
+    <!-- Unified Dashboard: Single view with per-view section visibility -->
+    <main class="dashboard-main view-main" id="view-main">
+      <!-- Left Section: Interactive Scalable Floorplan (shown in main & house views) -->
+      <section class="floorplan-section view-section-floorplan">
+        <div class="floorplan-wrapper">
+          <ha-floorplan></ha-floorplan>
+        </div>
+
+        <!-- Mode Selector Controls at bottom (shown only in house view) -->
+        <div class="house-mode-selector-bar view-section-house-only">
+          <ha-mode-selector></ha-mode-selector>
+        </div>
+      </section>
+
+      <!-- Middle Section: Pretoria Weather (main only) & 2 Live Camera Feeds (main & cameras) -->
+      <aside class="sidebar-section">
+        <ha-weather class="view-section-main-only"></ha-weather>
+
+        <div class="cameras-container">
+          <ha-camera camera-index="0"></ha-camera>
+          <ha-camera camera-index="1"></ha-camera>
+        </div>
+      </aside>
+
+      <!-- Right Section: Cooler + Cameras (adaptive per view) -->
+      <aside class="camera-section">
+        <!-- Cooler (shown in main & house views) -->
+        <div class="cooler-container view-section-main-and-house">
+          <ha-cooler></ha-cooler>
+        </div>
+
+        <!-- Extra cameras (shown in main & cameras views; 1s snapshots) -->
+        <div class="cameras-container-side view-section-main-and-cameras">
+          <ha-camera camera-index="2" small mode="snapshot"></ha-camera>
+          <ha-camera camera-index="3" small mode="snapshot"></ha-camera>
+          <ha-camera camera-index="4" small mode="snapshot"></ha-camera>
+          <ha-camera camera-index="5" small mode="snapshot"></ha-camera>
+        </div>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>
