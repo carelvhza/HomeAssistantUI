@@ -129,9 +129,9 @@ function createFloorplanHarness(configOverride = {}, fetchImpl = null) {
         fn({ detail: { states } });
       }
     },
-    emitState: (entity_id, state) => {
+    emitState: (entity_id, state, attributes = {}) => {
       for (const fn of listeners.get("ha-state-changed") || []) {
-        fn({ detail: { entity_id, new_state: { state } } });
+        fn({ detail: { entity_id, new_state: { state, attributes } } });
       }
     },
     advance: (ms) => {
@@ -555,4 +555,96 @@ test("cross-entity conditions and notWhen re-evaluate when either entity updates
   h.emitState("binary_sensor.front_door", "closed");
   assert(!door.classList.contains("color-red-pulse"));
   assert(!door.classList.contains("color-orange-pulse"));
+});
+
+test("entity|attribute syntax works across rules, conditions, temperatures, colorRange, and positions", () => {
+  const cfg = {
+    viewBox: "0 0 600 400",
+    rooms: [
+      {
+        id: "room-lounge",
+        key: "lounge",
+        shape: { type: "rect", x: 10, y: 10, width: 200, height: 200 },
+        tempLabel: { x: 80, y: 50 },
+        sensors: {
+          temperature: { entity: "climate.lounge_ac|current_temperature", unit: "°C", decimals: 1 }
+        }
+      }
+    ],
+    widgets: [
+      {
+        id: "tv-plex-badge",
+        kind: "plex",
+        x: 110,
+        y: 120,
+        scale: 0.6,
+        extraClasses: ["hidden-by-default"],
+        entity: "media_player.google_tv|app_id",
+        rules: [
+          {
+            when: ["com.plexapp.android"],
+            conditions: [
+              { entity: "media_player.google_tv", when: ["playing", "paused"] }
+            ],
+            classes: ["is-on", "is-visible"]
+          }
+        ]
+      },
+      {
+        id: "ac-range",
+        kind: "air-conditioner",
+        x: 300,
+        y: 100,
+        entity: "climate.lounge_ac|current_temperature",
+        rules: [
+          { min: 18, max: 28, minColor: "#0000ff", maxColor: "#ff0000" }
+        ]
+      },
+      {
+        id: "vac-attr",
+        kind: "vacuum",
+        x: 50,
+        y: 300,
+        entity: "vacuum.roborock",
+        positionEntity: "vacuum.roborock|current_room",
+        positionWhen: ["cleaning"],
+        positions: {
+          Lounge: { x: 110, y: 110 }
+        }
+      }
+    ]
+  };
+
+  const h = createFloorplanHarness({});
+  const fp = new h.HAFloorplan();
+  fp.setConfig(cfg);
+  fp.connectedCallback();
+
+  // Room temp reads climate attribute
+  h.emitState("climate.lounge_ac", "cool", { current_temperature: 23 });
+  assert.equal(fp.querySelector("#room-lounge").querySelector(".room-temp-text").textContent, "23.0 °C");
+
+  // colorRange reads climate attribute (23 is 50% between 18 and 28)
+  assert.equal(fp.querySelector("#ac-range").style.color, "rgb(128, 0, 128)");
+
+  // Missing attribute clears colorRange safely
+  h.emitState("climate.lounge_ac", "off", {});
+  assert.equal(fp.querySelector("#ac-range").style.color, undefined);
+
+  // Media app badge checks app_id attribute + main state
+  const badge = fp.querySelector("#tv-plex-badge");
+  h.emitState("media_player.google_tv", "playing", { app_id: "com.plexapp.android" });
+  assert(badge.classList.contains("is-visible"));
+  assert(badge.classList.contains("is-on"));
+
+  // Turning off removes app_id -> badge hides cleanly
+  h.emitState("media_player.google_tv", "off", {});
+  assert(!badge.classList.contains("is-visible"));
+
+  // Vacuum position reads vacuum.roborock|current_room attribute
+  const vac = fp.querySelector("#vac-attr");
+  h.emitState("vacuum.roborock", "cleaning", { current_room: "Lounge" });
+  assert.equal(vac.getAttribute("transform"), "translate(110, 110)");
+  h.emitState("vacuum.roborock", "docked", { current_room: "Lounge" });
+  assert.equal(vac.getAttribute("transform"), "translate(50, 300)");
 });

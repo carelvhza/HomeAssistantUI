@@ -286,6 +286,31 @@ class HAFloorplan extends HTMLElement {
     );
   }
 
+  getStateValue(stateObj, attribute = null) {
+    if (!stateObj) return undefined;
+    if (!attribute) return stateObj.state;
+    const attrs = stateObj.attributes;
+    if (!attrs || typeof attrs !== "object") return undefined;
+    if (Object.prototype.hasOwnProperty.call(attrs, attribute)) {
+      return attrs[attribute];
+    }
+    let cur = attrs;
+    for (const part of String(attribute).split(".")) {
+      if (cur == null || typeof cur !== "object") return undefined;
+      cur = cur[part];
+    }
+    return cur;
+  }
+
+  getStateForRef(entityId, attribute = null) {
+    const stateObj = this.getEntityState(entityId);
+    if (!stateObj) return null;
+    if (!attribute) return stateObj;
+    const val = this.getStateValue(stateObj, attribute);
+    if (val === undefined || val === null) return null;
+    return { state: val };
+  }
+
   clearTimers() {
     for (const timer of this.activeTimers.values()) {
       if (Array.isArray(timer)) {
@@ -310,10 +335,29 @@ class HAFloorplan extends HTMLElement {
     return FLOORPLAN_KIND_ALIASES[normalized] || normalized;
   }
 
-  resolveEntity(binding) {
-    if (!binding) return null;
-    if (typeof binding === "string") return binding;
-    if (binding.entity) return binding.entity;
+  parseEntityRef(rawRef, explicitAttr = null) {
+    const explicit = explicitAttr ? String(explicitAttr).trim() : null;
+    if (!rawRef || typeof rawRef !== "string") {
+      return { entityId: null, attribute: explicit || null };
+    }
+    const pipeIdx = rawRef.indexOf("|");
+    if (pipeIdx === -1) {
+      return {
+        entityId: rawRef.trim() || null,
+        attribute: explicit || null
+      };
+    }
+    return {
+      entityId: rawRef.slice(0, pipeIdx).trim() || null,
+      attribute: explicit || rawRef.slice(pipeIdx + 1).trim() || null
+    };
+  }
+
+  resolveEntityRef(binding) {
+    if (!binding) return { entityId: null, attribute: null };
+    if (typeof binding === "string") return this.parseEntityRef(binding);
+    const explicitAttr = binding.attribute || null;
+    if (binding.entity) return this.parseEntityRef(binding.entity, explicitAttr);
     if (binding.configRef && window.CONFIG) {
       const parts = binding.configRef.split(".");
       let current = window.CONFIG;
@@ -324,9 +368,15 @@ class HAFloorplan extends HTMLElement {
         }
         current = current[part];
       }
-      return typeof current === "string" && current ? current : null;
+      if (typeof current === "string" && current) {
+        return this.parseEntityRef(current, explicitAttr);
+      }
     }
-    return null;
+    return { entityId: null, attribute: explicitAttr ? String(explicitAttr).trim() : null };
+  }
+
+  resolveEntity(binding) {
+    return this.resolveEntityRef(binding).entityId;
   }
 
   renderSvgDefs() {
@@ -1178,7 +1228,7 @@ class HAFloorplan extends HTMLElement {
     return hasCondition ? matched : normalized === "on";
   }
 
-  evaluateRuleMatches(binding, rawState, normalized) {
+  evaluateRuleMatches(binding, rawState, _normalized) {
     const hasPrimaryCondition =
       binding.when !== undefined ||
       binding.notWhen !== undefined ||
@@ -1188,15 +1238,18 @@ class HAFloorplan extends HTMLElement {
 
     let primaryOk = true;
     if (hasPrimaryCondition || !hasExtraConditions) {
-      const primaryState = this.getEntityState(binding.primaryEntity) || { state: rawState };
+      const primaryState = this.getStateForRef(binding.primaryEntity, binding.primaryAttribute)
+        || (!binding.primaryAttribute ? { state: rawState } : null);
       primaryOk = this.matchesCondition(binding, primaryState);
     }
     if (!primaryOk) return false;
     if (!hasExtraConditions) return true;
 
     const checkCond = (cond) => {
-      const targetEntity = this.resolveEntity(cond) || binding.primaryEntity;
-      const condState = this.getEntityState(targetEntity);
+      const condRef = this.resolveEntityRef(cond);
+      const targetEntity = condRef.entityId || binding.primaryEntity;
+      const targetAttr = condRef.entityId ? condRef.attribute : (cond.attribute || binding.primaryAttribute);
+      const condState = this.getStateForRef(targetEntity, targetAttr);
       return this.matchesCondition(cond, condState);
     };
 
@@ -1215,24 +1268,31 @@ class HAFloorplan extends HTMLElement {
 
     let activeAllowed = true;
     if (binding.positionWhen !== undefined || binding.positionNotWhen !== undefined) {
-      const mainState = this.getEntityState(binding.mainEntity);
+      const mainState = this.getStateForRef(binding.mainEntity, binding.mainAttribute);
       activeAllowed = this.matchesCondition(
         { when: binding.positionWhen, notWhen: binding.positionNotWhen },
         mainState
       );
     }
 
-    const posState = this.getEntityState(binding.positionEntity);
+    const posState = this.getStateForRef(binding.positionEntity, binding.positionAttribute);
     if (activeAllowed) {
       if (Array.isArray(binding.positions)) {
         for (const entry of binding.positions) {
-          const entryEntity = this.resolveEntity(entry) || binding.positionEntity || binding.mainEntity;
-          const entryState = this.getEntityState(entryEntity);
+          const entryRef = this.resolveEntityRef(entry);
+          const entryEntity = entryRef.entityId || binding.positionEntity || binding.mainEntity;
+          const entryAttr = entryRef.entityId ? entryRef.attribute : (entry.attribute || binding.positionAttribute);
+          const entryState = this.getStateForRef(entryEntity, entryAttr);
           const selfOk = (entry.when !== undefined || entry.notWhen !== undefined || entry.above !== undefined || entry.below !== undefined)
             ? this.matchesCondition(entry, entryState)
             : true;
           const extraOk = Array.isArray(entry.conditions) && entry.conditions.length > 0
-            ? entry.conditions.every((c) => this.matchesCondition(c, this.getEntityState(this.resolveEntity(c) || entryEntity)))
+            ? entry.conditions.every((c) => {
+              const cRef = this.resolveEntityRef(c);
+              const cEntity = cRef.entityId || entryEntity;
+              const cAttr = cRef.entityId ? cRef.attribute : (c.attribute || entryAttr);
+              return this.matchesCondition(c, this.getStateForRef(cEntity, cAttr));
+            })
             : true;
           if (selfOk && extraOk) {
             targetPos = entry;
@@ -1273,14 +1333,22 @@ class HAFloorplan extends HTMLElement {
       (rule?.min !== undefined && rule?.max !== undefined && Boolean(rule?.minColor) && Boolean(rule?.maxColor));
   }
 
-  indexRule(defaultEntity, rule, el, keyPrefix) {
-    const primaryEntity = this.resolveEntity(rule) || defaultEntity;
+  indexRule(defaultRef, rule, el, keyPrefix) {
     if (!rule) return;
+    const baseRef = typeof defaultRef === "string"
+      ? this.parseEntityRef(defaultRef)
+      : (defaultRef || { entityId: null, attribute: null });
+    const ruleRef = this.resolveEntityRef(rule);
+    const primaryEntity = ruleRef.entityId || baseRef.entityId;
+    const primaryAttribute = ruleRef.entityId
+      ? ruleRef.attribute
+      : (rule.attribute ? String(rule.attribute).trim() : baseRef.attribute);
 
     const inferredType = this.isRangeRule(rule) ? "colorRange" : (rule.type || "toggleClass");
     const binding = {
       ...rule,
       primaryEntity,
+      primaryAttribute,
       type: inferredType,
       key: `${keyPrefix}-${rule.id || this.getClassList(rule).join("-") || rule.color || inferredType}`,
       el
@@ -1307,19 +1375,21 @@ class HAFloorplan extends HTMLElement {
 
       const roomKey = room.key || room.id;
       const sensors = room.sensors || {};
-      const lightEntity = this.resolveEntity(sensors.light);
-      const motionEntity = this.resolveEntity(sensors.motion);
-      const tempEntity = this.resolveEntity(sensors.temperature);
+      const lightRef = this.resolveEntityRef(sensors.light);
+      const motionRef = this.resolveEntityRef(sensors.motion);
+      const tempRef = this.resolveEntityRef(sensors.temperature);
 
       this.roomBindings.set(roomKey, {
         room,
         el: roomEl,
-        lightEntity
+        lightEntity: lightRef.entityId
       });
 
-      if (lightEntity) {
-        this.addBinding(lightEntity, {
+      if (lightRef.entityId) {
+        this.addBinding(lightRef.entityId, {
           type: "toggleClass",
+          primaryEntity: lightRef.entityId,
+          primaryAttribute: lightRef.attribute,
           el: roomEl,
           class: sensors.light?.class,
           classes: sensors.light?.classes || (sensors.light?.class ? undefined : ["is-lit"]),
@@ -1328,9 +1398,11 @@ class HAFloorplan extends HTMLElement {
         });
       }
 
-      if (motionEntity) {
-        this.addBinding(motionEntity, {
+      if (motionRef.entityId) {
+        this.addBinding(motionRef.entityId, {
           type: "motion",
+          primaryEntity: motionRef.entityId,
+          primaryAttribute: motionRef.attribute,
           key: `motion-${room.id}`,
           el: roomEl,
           class: sensors.motion?.class,
@@ -1340,11 +1412,13 @@ class HAFloorplan extends HTMLElement {
         });
       }
 
-      if (tempEntity) {
+      if (tempRef.entityId) {
         const textEl = roomEl.querySelector(".room-temp-text");
         if (textEl) {
-          this.addBinding(tempEntity, {
+          this.addBinding(tempRef.entityId, {
             type: "temperature",
+            primaryEntity: tempRef.entityId,
+            primaryAttribute: tempRef.attribute,
             el: textEl,
             unit: sensors.temperature?.unit ?? "°C",
             decimals: sensors.temperature?.decimals ?? 1
@@ -1360,34 +1434,39 @@ class HAFloorplan extends HTMLElement {
     for (const widget of config.widgets || []) {
       const el = this.querySelector(`#${widget.id}`);
       if (!el) continue;
-      const defaultEntity = this.resolveEntity(widget);
+      const defaultRef = this.resolveEntityRef(widget);
       const rules = this.getRulesForWidget(widget);
       const resolvedKind = this.resolveKind(widget.kind);
 
       rules.forEach((rule, idx) => {
         const type = rule.type || (this.isRangeRule(rule) ? "colorRange" : (resolvedKind === "detection" ? "detection" : "toggleClass"));
-        this.indexRule(defaultEntity, { ...rule, type }, el, `widget-${widget.id}-${idx}`);
+        this.indexRule(defaultRef, { ...rule, type }, el, `widget-${widget.id}-${idx}`);
       });
 
       const positions = widget.positions || widget.locations;
       if (positions) {
-        const positionEntity = this.resolveEntity({
+        const posRef = this.resolveEntityRef({
           entity: widget.positionEntity,
-          configRef: widget.positionConfigRef
-        }) || defaultEntity;
+          configRef: widget.positionConfigRef,
+          attribute: widget.positionAttribute
+        });
+        const positionEntity = posRef.entityId || defaultRef.entityId;
+        const positionAttribute = posRef.entityId ? posRef.attribute : (widget.positionAttribute || defaultRef.attribute);
         const posBinding = {
           type: "position",
           key: `widget-pos-${widget.id}`,
           el,
           widget,
-          mainEntity: defaultEntity,
+          mainEntity: defaultRef.entityId,
+          mainAttribute: defaultRef.attribute,
           positionEntity,
+          positionAttribute,
           positionWhen: widget.positionWhen,
           positionNotWhen: widget.positionNotWhen,
           positions
         };
         const watched = new Set();
-        if (defaultEntity) watched.add(defaultEntity);
+        if (defaultRef.entityId) watched.add(defaultRef.entityId);
         if (positionEntity) watched.add(positionEntity);
         if (Array.isArray(positions)) {
           for (const entry of positions) {
@@ -1453,16 +1532,21 @@ class HAFloorplan extends HTMLElement {
         const conditionsOk = !Array.isArray(binding.conditions) || binding.conditions.length === 0
           ? true
           : this.evaluateRuleMatches({ ...binding, when: undefined, notWhen: undefined, above: undefined, below: undefined }, rawState, normalized);
-        const primaryObj = this.getEntityState(binding.primaryEntity) || stateObj;
+        const primaryObj = this.getStateForRef(binding.primaryEntity, binding.primaryAttribute)
+          || (!binding.primaryAttribute ? stateObj : null);
         this.applyColorRange(binding, conditionsOk ? primaryObj?.state : "unavailable");
       } else if (binding.type === "position") {
         this.applyDynamicPosition(binding);
       } else if (binding.type === "temperature") {
-        const num = parseFloat(rawState);
+        const val = this.getStateValue(stateObj, binding.attribute || binding.primaryAttribute);
+        if (val === undefined || val === null) continue;
+        const num = parseFloat(val);
         const unit = binding.unit ? ` ${binding.unit}` : "";
-        binding.el.textContent = !isNaN(num) ? `${num.toFixed(binding.decimals ?? 1)}${unit}` : `${rawState}${unit}`;
+        binding.el.textContent = !isNaN(num) ? `${num.toFixed(binding.decimals ?? 1)}${unit}` : `${val}${unit}`;
       } else if (binding.type === "detection") {
-        this.applyDetectionState(binding, normalized);
+        const val = this.getStateValue(stateObj, binding.primaryAttribute);
+        const detNorm = String(val ?? "").toLowerCase();
+        this.applyDetectionState(binding, detNorm);
       }
     }
   }
