@@ -401,7 +401,7 @@ class HAFloorplan extends HTMLElement {
       case "desktop":
       case "laptop":
       case "tv":
-        return [{ type: "toggleClass", class: "is-on", when: ["on"] }];
+        return [{ type: "toggleClass", class: "is-on", when: ["on", "home"] }];
       case "detection":
         return [{
           type: "detection",
